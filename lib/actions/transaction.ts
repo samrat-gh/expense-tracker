@@ -124,6 +124,65 @@ export async function getTransactions(limit = 10, offset = 0) {
   }
 }
 
+export async function getTransactionSummary() {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return { success: false, data: null, message: "Unauthorized" };
+    }
+
+    const transactions = await prisma.transaction.findMany({
+      where: { userId: session.user.id },
+      include: { category: true },
+    });
+
+    const totalCredit = transactions
+      .filter((t) => t.type === "Credit")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const totalDebit = transactions
+      .filter((t) => t.type === "Debit")
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const categoryMap = new Map<
+      string,
+      { name: string; amount: number; count: number }
+    >();
+    for (const t of transactions) {
+      const key = t.categoryId;
+      const existing = categoryMap.get(key);
+      if (existing) {
+        existing.amount += t.amount;
+        existing.count += 1;
+      } else {
+        categoryMap.set(key, {
+          name: t.category?.name ?? "Uncategorized",
+          amount: t.amount,
+          count: 1,
+        });
+      }
+    }
+
+    const topCategories = Array.from(categoryMap.values())
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 5);
+
+    return {
+      success: true,
+      data: {
+        totalCredit,
+        totalDebit,
+        net: totalCredit - totalDebit,
+        transactionCount: transactions.length,
+        topCategories,
+      },
+    };
+  } catch (err) {
+    console.error("Error fetching transaction summary:", err);
+    return { success: false, data: null, message: "Something went wrong" };
+  }
+}
+
 export async function deleteTransaction(transactionId: string) {
   try {
     const session = await getSession();

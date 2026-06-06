@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createAccount,
@@ -25,18 +25,18 @@ export default function AccountsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", type: "savings" });
 
-  useEffect(() => {
-    loadAccounts();
-  }, []);
-
-  const loadAccounts = async () => {
+  const loadAccounts = useCallback(async () => {
     setLoading(true);
     const result = await getAccounts();
     if (result.success && result.data) {
       setAccounts(result.data);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadAccounts();
+  }, [loadAccounts]);
 
   const handleCreateOrUpdate = async () => {
     if (!formData.name || !formData.type) {
@@ -66,7 +66,7 @@ export default function AccountsPage() {
       await loadAccounts();
     } catch (error) {
       console.error("Error:", error);
-      alert("An error occurred");
+      toast.error("An error occurred");
     }
   };
 
@@ -84,12 +84,14 @@ export default function AccountsPage() {
     try {
       const result = await deleteAccount(id);
       if (result.success) {
-        alert("Account deleted successfully");
+        toast.success("Account deleted successfully");
         await loadAccounts();
+      } else {
+        toast.error(result.message || "Failed to delete account");
       }
     } catch (error) {
       console.error("Error:", error);
-      alert("An error occurred");
+      toast.error("An error occurred");
     }
   };
 
@@ -102,7 +104,7 @@ export default function AccountsPage() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
   };
@@ -129,7 +131,8 @@ export default function AccountsPage() {
             "font-medium text-sm",
             "hover:bg-zinc-800 dark:hover:bg-zinc-200",
             "transition-colors duration-200",
-          )}>
+          )}
+        >
           <Plus className="h-4 w-4" />
           Add Account
         </button>
@@ -149,7 +152,8 @@ export default function AccountsPage() {
                 "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
                 "hover:border-gray-300 dark:hover:border-[#2F2F37]",
                 "transition-all duration-200",
-              )}>
+              )}
+            >
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="font-semibold text-gray-900 dark:text-white">
@@ -162,12 +166,14 @@ export default function AccountsPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleEdit(account)}
-                    className="rounded-lg p-2 transition hover:bg-gray-100 dark:hover:bg-gray-800">
+                    className="rounded-lg p-2 transition hover:bg-gray-100 dark:hover:bg-gray-800"
+                  >
                     <Edit2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                   </button>
                   <button
                     onClick={() => handleDelete(account.id)}
-                    className="rounded-lg p-2 transition hover:bg-red-100 dark:hover:bg-red-900/30">
+                    className="rounded-lg p-2 transition hover:bg-red-100 dark:hover:bg-red-900/30"
+                  >
                     <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
                   </button>
                 </div>
@@ -238,7 +244,8 @@ export default function AccountsPage() {
                     "px-3 py-2",
                     "text-gray-900 dark:text-white",
                     "focus:outline-none focus:ring-2 focus:ring-blue-500",
-                  )}>
+                  )}
+                >
                   <option value="savings">Savings</option>
                   <option value="investment">Investment</option>
                   <option value="checking">Checking</option>
@@ -256,7 +263,8 @@ export default function AccountsPage() {
                     "font-medium",
                     "hover:bg-gray-100 dark:hover:bg-gray-800",
                     "transition-colors duration-200",
-                  )}>
+                  )}
+                >
                   Cancel
                 </button>
                 <button
@@ -268,7 +276,8 @@ export default function AccountsPage() {
                     "font-medium",
                     "hover:bg-zinc-800 dark:hover:bg-zinc-200",
                     "transition-colors duration-200",
-                  )}>
+                  )}
+                >
                   {editingId ? "Update" : "Create"}
                 </button>
               </div>

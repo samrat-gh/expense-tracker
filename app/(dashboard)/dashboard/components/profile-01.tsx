@@ -1,10 +1,4 @@
-import {
-  CreditCard,
-  FileText,
-  LogOut,
-  MoveUpRight,
-  Settings,
-} from "lucide-react";
+import { CreditCard, MoveUpRight, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import Logout from "./logout";

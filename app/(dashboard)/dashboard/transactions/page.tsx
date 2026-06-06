@@ -7,7 +7,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getAccounts } from "@/lib/actions/account";
 import { getCategories } from "@/lib/actions/category";
@@ -56,11 +56,7 @@ export default function TransactionsPage() {
     remarks: "",
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     const [transRes, accRes, catRes] = await Promise.all([
       getTransactions(50),
@@ -78,7 +74,11 @@ export default function TransactionsPage() {
       setCategories(catRes.data);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleCreateTransaction = async () => {
     if (!formData.accountId || !formData.categoryId || formData.amount <= 0) {
@@ -151,7 +151,7 @@ export default function TransactionsPage() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
   };
@@ -374,7 +374,7 @@ export default function TransactionsPage() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      amount: parseInt(e.target.value) || 0,
+                      amount: parseInt(e.target.value, 10) || 0,
                     })
                   }
                   placeholder="0"

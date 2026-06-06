@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,10 @@ import { signIn, signUp } from "@/lib/auth-client";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const nameId = useId();
+  const emailId = useId();
+  const passwordId = useId();
+  const confirmPasswordId = useId();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
@@ -94,9 +98,9 @@ export default function SignUpPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor={nameId}>Name</Label>
             <Input
-              id="name"
+              id={nameId}
               type="text"
               placeholder="John Doe"
               value={formData.name}
@@ -109,9 +113,9 @@ export default function SignUpPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor={emailId}>Email</Label>
             <Input
-              id="email"
+              id={emailId}
               type="email"
               placeholder="you@example.com"
               value={formData.email}
@@ -124,9 +128,9 @@ export default function SignUpPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor={passwordId}>Password</Label>
             <Input
-              id="password"
+              id={passwordId}
               type="password"
               placeholder="••••••••"
               value={formData.password}
@@ -139,9 +143,9 @@ export default function SignUpPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <Label htmlFor={confirmPasswordId}>Confirm Password</Label>
             <Input
-              id="confirmPassword"
+              id={confirmPasswordId}
               type="password"
               placeholder="••••••••"
               value={formData.confirmPassword}

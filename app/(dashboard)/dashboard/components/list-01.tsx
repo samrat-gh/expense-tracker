@@ -34,7 +34,7 @@ export default async function List01({ className }: List01Props) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
   };

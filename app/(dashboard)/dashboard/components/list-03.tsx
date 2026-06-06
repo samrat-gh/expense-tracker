@@ -8,12 +8,12 @@ interface List03Props {
 
 export default async function List03({ className }: List03Props) {
   const result = await getCategories();
-  const categories = result.success ? result.data : [];
+  const categories = result.success && result.data ? result.data : [];
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
   };

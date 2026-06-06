@@ -149,8 +149,6 @@ export default function AddTransactionModal({
       setLoading(false);
     }
   };
-  console.log("accounts", accounts);
-  console.log("categories", categories);
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="w-full max-w-sm bg-neutral-800">

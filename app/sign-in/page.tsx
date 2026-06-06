@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,8 @@ import { signIn } from "@/lib/auth-client";
 
 export default function SignInPage() {
   const router = useRouter();
+  const emailId = useId();
+  const passwordId = useId();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
@@ -74,9 +76,9 @@ export default function SignInPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor={emailId}>Email</Label>
             <Input
-              id="email"
+              id={emailId}
               type="email"
               placeholder="you@example.com"
               value={formData.email}
@@ -89,9 +91,9 @@ export default function SignInPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor={passwordId}>Password</Label>
             <Input
-              id="password"
+              id={passwordId}
               type="password"
               placeholder="••••••••"
               value={formData.password}

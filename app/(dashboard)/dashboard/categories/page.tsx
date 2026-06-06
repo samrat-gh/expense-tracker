@@ -1,7 +1,7 @@
 "use client";
 
 import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   createCategory,
@@ -26,18 +26,18 @@ export default function CategoriesPage() {
   const [categoryName, setCategoryName] = useState("");
   const [isResetting, setIsResetting] = useState(false);
 
-  useEffect(() => {
-    loadCategories();
-  }, []);
-
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     setLoading(true);
     const result = await getCategories();
     if (result.success && result.data) {
       setCategories(result.data);
     }
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   const handleCreateOrUpdate = async () => {
     if (!categoryName.trim()) {
@@ -107,7 +107,7 @@ export default function CategoriesPage() {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
   };
@@ -168,7 +168,8 @@ export default function CategoriesPage() {
               "hover:bg-red-800 dark:hover:bg-red-900",
               "transition-colors duration-200",
               "disabled:cursor-not-allowed disabled:opacity-50",
-            )}>
+            )}
+          >
             {isResetting ? "Resetting..." : "Reset to Defaults"}
           </button>
           <button
@@ -182,7 +183,8 @@ export default function CategoriesPage() {
               "font-medium text-sm",
               "hover:bg-zinc-800 dark:hover:bg-zinc-200",
               "transition-colors duration-200",
-            )}>
+            )}
+          >
             <Plus className="h-4 w-4" />
             Add Category
           </button>
@@ -218,7 +220,8 @@ export default function CategoriesPage() {
                 {categories.map((category) => (
                   <tr
                     key={category.id}
-                    className="border-gray-200 border-b transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/50">
+                    className="border-gray-200 border-b transition hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800/50"
+                  >
                     <td className="px-6 py-3">
                       <span className="font-medium text-gray-900 dark:text-white">
                         {category.name}
@@ -239,13 +242,15 @@ export default function CategoriesPage() {
                         <button
                           onClick={() => handleEdit(category)}
                           className="rounded-lg p-2 transition hover:bg-gray-100 dark:hover:bg-gray-800"
-                          title="Edit">
+                          title="Edit"
+                        >
                           <Edit2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                         </button>
                         <button
                           onClick={() => handleDelete(category.id)}
                           className="rounded-lg p-2 transition hover:bg-red-100 dark:hover:bg-red-900/30"
-                          title="Delete">
+                          title="Delete"
+                        >
                           <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
                         </button>
                       </div>
@@ -303,7 +308,8 @@ export default function CategoriesPage() {
                     "font-medium",
                     "hover:bg-gray-100 dark:hover:bg-gray-800",
                     "transition-colors duration-200",
-                  )}>
+                  )}
+                >
                   Cancel
                 </button>
                 <button
@@ -315,7 +321,8 @@ export default function CategoriesPage() {
                     "font-medium",
                     "hover:bg-zinc-800 dark:hover:bg-zinc-200",
                     "transition-colors duration-200",
-                  )}>
+                  )}
+                >
                   {editingId ? "Update" : "Create"}
                 </button>
               </div>

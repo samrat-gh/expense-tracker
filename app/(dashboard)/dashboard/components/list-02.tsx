@@ -7,8 +7,18 @@ import {
   ShoppingCart,
   Wallet,
 } from "lucide-react";
+import Link from "next/link";
 import { getTransactions } from "@/lib/actions/transaction";
 import { cn } from "@/lib/utils";
+
+interface Transaction {
+  id: string;
+  type: string;
+  amount: number;
+  remarks?: string | null;
+  category?: { name: string } | null;
+  account?: { name: string } | null;
+}
 
 interface List02Props {
   className?: string;
@@ -35,27 +45,9 @@ export default async function List02({ className }: List02Props) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "NRS",
+      currency: "NPR",
       minimumFractionDigits: 0,
     }).format(amount);
-  };
-
-  const formatDate = (date: Date | string) => {
-    const d = typeof date === "string" ? new Date(date) : date;
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (d.toDateString() === today.toDateString()) {
-      return d.toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } else if (d.toDateString() === yesterday.toDateString()) {
-      return "Yesterday";
-    } else {
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    }
   };
 
   return (
@@ -80,8 +72,8 @@ export default async function List02({ className }: List02Props) {
 
         <div className="space-y-1">
           {transactions && transactions.length > 0 ? (
-            transactions.map((transaction: any) => {
-              const Icon = getCategoryIcon(transaction.category?.name);
+            transactions.map((transaction: Transaction) => {
+              const Icon = getCategoryIcon(transaction.category?.name ?? "");
               return (
                 <div
                   key={transaction.id}
@@ -145,8 +137,8 @@ export default async function List02({ className }: List02Props) {
       </div>
 
       <div className="border-zinc-100 border-t p-2 dark:border-zinc-800">
-        <button
-          type="button"
+        <Link
+          href="/dashboard/transactions"
           className={cn(
             "flex w-full items-center justify-center gap-2",
             "rounded-lg px-3 py-2",
@@ -167,7 +159,7 @@ export default async function List02({ className }: List02Props) {
         >
           <span>View All Transactions</span>
           <ArrowRight className="h-3.5 w-3.5" />
-        </button>
+        </Link>
       </div>
     </div>
   );

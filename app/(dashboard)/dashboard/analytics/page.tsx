@@ -1,9 +1,168 @@
-export default function AnalyticsPage() {
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart2,
+  TrendingUp,
+} from "lucide-react";
+import { getTransactionSummary } from "@/lib/actions/transaction";
+import { cn } from "@/lib/utils";
+
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "NPR",
+    minimumFractionDigits: 0,
+  }).format(amount);
+
+export default async function AnalyticsPage() {
+  const result = await getTransactionSummary();
+  const summary = result.success && result.data ? result.data : null;
+
+  const totalSpending =
+    summary?.topCategories.reduce((s, c) => s + c.amount, 0) ?? 0;
+
   return (
-    <div>
-      <h1>Analytics Dashboard</h1>
-      <p>Welcome to the analytics section of your dashboard.</p>
-      {/* Additional analytics components and visualizations would go here */}
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-bold text-3xl text-gray-900 dark:text-white">
+          Analytics
+        </h1>
+        <p className="mt-2 text-gray-600 dark:text-gray-400">
+          Overview of your income and expenses
+        </p>
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div
+          className={cn(
+            "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
+          )}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-gray-600 text-xs dark:text-gray-400">
+                Total Income
+              </p>
+              <h2 className="mt-1 font-bold text-2xl text-emerald-600 dark:text-emerald-400">
+                {formatCurrency(summary?.totalCredit ?? 0)}
+              </h2>
+            </div>
+            <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-900/30">
+              <ArrowDownLeft className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
+          )}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-gray-600 text-xs dark:text-gray-400">
+                Total Expenses
+              </p>
+              <h2 className="mt-1 font-bold text-2xl text-red-600 dark:text-red-400">
+                {formatCurrency(summary?.totalDebit ?? 0)}
+              </h2>
+            </div>
+            <div className="rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
+              <ArrowUpRight className="h-5 w-5 text-red-600 dark:text-red-400" />
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
+          )}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-gray-600 text-xs dark:text-gray-400">
+                Net Balance
+              </p>
+              <h2
+                className={cn(
+                  "mt-1 font-bold text-2xl",
+                  (summary?.net ?? 0) >= 0
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-red-600 dark:text-red-400",
+                )}
+              >
+                {formatCurrency(summary?.net ?? 0)}
+              </h2>
+            </div>
+            <div className="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
+              <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Spending by category */}
+      <div
+        className={cn(
+          "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
+        )}
+      >
+        <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900 text-lg dark:text-white">
+          <BarChart2 className="h-4 w-4" />
+          Spending by Category
+        </h2>
+
+        {summary && summary.topCategories.length > 0 ? (
+          <div className="space-y-4">
+            {summary.topCategories.map((cat, i) => {
+              const pct =
+                totalSpending > 0 ? (cat.amount / totalSpending) * 100 : 0;
+              return (
+                <div key={`${cat.name}-${i}`} className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-gray-900 text-sm dark:text-white">
+                      {cat.name}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-gray-500 text-xs dark:text-gray-400">
+                        {cat.count} txn{cat.count !== 1 ? "s" : ""}
+                      </span>
+                      <span className="font-semibold text-gray-900 text-sm dark:text-white">
+                        {formatCurrency(cat.amount)}
+                      </span>
+                      <span className="w-10 text-right text-gray-500 text-xs dark:text-gray-400">
+                        {pct.toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="py-12 text-center">
+            <p className="text-gray-500 dark:text-gray-400">
+              No transaction data yet. Start adding transactions to see
+              analytics.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Transaction count */}
+      {summary && (
+        <p className="text-center text-gray-400 text-xs dark:text-gray-600">
+          Based on {summary.transactionCount} transaction
+          {summary.transactionCount !== 1 ? "s" : ""}
+        </p>
+      )}
     </div>
   );
 }
