@@ -1,6 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
+import { fromPaisa } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
 
 export async function getCategories() {
@@ -33,9 +34,8 @@ export async function getCategories() {
       id: category.id,
       name: category.name,
       transactionCount: category.transactions.length,
-      totalAmount: category.transactions.reduce(
-        (sum, tx) => sum + tx.amount,
-        0,
+      totalAmount: fromPaisa(
+        category.transactions.reduce((sum, tx) => sum + tx.amount, 0),
       ),
       createdAt: category.createdAt,
     }));

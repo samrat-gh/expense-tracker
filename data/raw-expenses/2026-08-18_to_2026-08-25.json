@@ -1,0 +1,38 @@
+{
+  "note": "Handwritten weekly ledger, single entry logged 25 Aug 2026 08:42 AM covering spend for 18-25 Aug 2026. No per-day dates recorded in source, so `date` below is the ledger date, not the actual spend date. Salary 44,500/month.",
+  "period": { "start": "2026-08-18", "end": "2026-08-25" },
+  "balanceSnapshot": {
+    "date": "2026-08-25",
+    "accounts": {
+      "Esewa": 167.67,
+      "GBIME": 4320,
+      "Nabil": 6588,
+      "Cash": 200
+    },
+    "total": 11275,
+    "priorWeekTotal": 21063,
+    "impliedWeekSpend": 9788
+  },
+  "investments": {
+    "note": "PF before market, unrealized - excluded from expense analysis per user instruction",
+    "label": "PF before market",
+    "presentValue": 123900,
+    "invested": 137962.66,
+    "unrealizedLoss": 14062
+  },
+  "transactions": [
+    { "remarks": "Bees cafe (net after 300 discount/refund on 390)", "amount": 90, "type": "Debit", "method": "Online", "category": "Food", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Delicious Jamal - momo", "amount": 880, "type": "Debit", "method": "Online", "category": "Food", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Khanepani (water bill)", "amount": 105, "type": "Debit", "method": "Online", "category": "Utilities", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Vmart", "amount": 305, "type": "Debit", "method": "Online", "category": "Groceries", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Belt", "amount": 650, "type": "Debit", "method": "Online", "account": "GBIME", "category": "Shopping", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Fuel", "amount": 1970, "type": "Debit", "method": "Online", "account": "GBIME", "category": "Travel", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Internet", "amount": 1470, "type": "Debit", "method": "Online", "category": "Utilities", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Esewa - sabj (vegetables)", "amount": 115, "type": "Debit", "method": "Online", "account": "Esewa", "category": "Groceries", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Bike gears - phone stand, gear pad, face mask", "amount": 850, "type": "Debit", "method": "Online", "category": "Shopping", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Sekuwa - treat for Bishal + Samin, long pending", "amount": 2240, "type": "Debit", "method": "Cash", "category": "Food", "date": "2026-08-25", "oneOff": true },
+    { "remarks": "Mutton", "amount": 650, "type": "Debit", "method": "Cash", "category": "Food", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Recharge", "amount": 200, "type": "Debit", "method": "Online", "category": "Utilities", "date": "2026-08-25", "oneOff": false },
+    { "remarks": "Khaja split", "amount": 200, "type": "Debit", "method": "Cash", "category": "Food", "date": "2026-08-25", "oneOff": true }
+  ]
+}

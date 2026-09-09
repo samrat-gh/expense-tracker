@@ -112,10 +112,11 @@ model Transaction {
   userId     String
   accountId  String   @db.ObjectId
   categoryId String   @db.ObjectId
-  amount     Int
+  amount     Int // paisa (rupees * 100), see lib/currency.ts
   type       String // Debit, Credit
   method     String // Cash, Online
   remarks    String?
+  isOneOff   Boolean  @default(false) // one-time/occasion spend, excluded from regular-spend analysis
   date       DateTime @default(now())
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

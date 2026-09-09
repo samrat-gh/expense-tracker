@@ -26,6 +26,7 @@ interface Transaction {
   type: "Credit" | "Debit";
   method: "Cash" | "Online";
   remarks?: string;
+  isOneOff?: boolean;
   date: Date | string;
   account?: { name: string };
   category?: { name: string };
@@ -54,6 +55,7 @@ export default function TransactionsPage() {
     type: "Debit" as "Debit" | "Credit",
     method: "Cash" as "Cash" | "Online",
     remarks: "",
+    isOneOff: false,
   });
 
   const loadData = useCallback(async () => {
@@ -94,6 +96,7 @@ export default function TransactionsPage() {
         formData.type,
         formData.method,
         formData.remarks,
+        formData.isOneOff,
       );
 
       if (result.success) {
@@ -105,6 +108,7 @@ export default function TransactionsPage() {
           type: "Debit",
           method: "Cash",
           remarks: "",
+          isOneOff: false,
         });
         setIsCreateModalOpen(false);
         await loadData();
@@ -145,6 +149,7 @@ export default function TransactionsPage() {
       type: "Debit",
       method: "Cash",
       remarks: "",
+      isOneOff: false,
     });
   };
 
@@ -241,6 +246,11 @@ export default function TransactionsPage() {
                       <span className="font-medium text-gray-900 text-sm dark:text-white">
                         {transaction.category?.name || "Uncategorized"}
                       </span>
+                      {transaction.isOneOff && (
+                        <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-700 text-xs dark:bg-amber-900/30 dark:text-amber-300">
+                          one-time
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-3">
                       <span className="text-gray-600 text-sm dark:text-gray-400">
@@ -370,11 +380,12 @@ export default function TransactionsPage() {
                 </label>
                 <input
                   type="number"
+                  step="0.01"
                   value={formData.amount || ""}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      amount: parseInt(e.target.value, 10) || 0,
+                      amount: parseFloat(e.target.value) || 0,
                     })
                   }
                   placeholder="0"
@@ -462,6 +473,20 @@ export default function TransactionsPage() {
                   )}
                 />
               </div>
+
+              {/* One-off */}
+              <label className="flex items-center gap-2 text-gray-700 text-sm dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  checked={formData.isOneOff}
+                  onChange={(e) =>
+                    setFormData({ ...formData, isOneOff: e.target.checked })
+                  }
+                  className="rounded border-gray-300 dark:border-gray-700"
+                />
+                One-time / occasion spend (excluded from regular-spend
+                analysis)
+              </label>
 
               <div className="flex gap-3 pt-4">
                 <button

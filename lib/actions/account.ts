@@ -1,6 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
+import { fromPaisa } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
 
 export async function getAccounts() {
@@ -41,7 +42,7 @@ export async function getAccounts() {
         id: account.id,
         name: account.name,
         type: account.type,
-        balance,
+        balance: fromPaisa(balance),
         isDefault: account.isDefault,
         createdAt: account.createdAt,
       };
@@ -109,7 +110,7 @@ export async function getDefaultAccount() {
         id: defaultAccount.id,
         name: defaultAccount.name,
         type: defaultAccount.type,
-        balance,
+        balance: fromPaisa(balance),
         isDefault: defaultAccount.isDefault,
       },
     };

@@ -44,9 +44,11 @@ The real schema is simpler than the `prisma/README.md` describes (that doc refle
 | `Session` / `Account` / `Verification` | Better Auth internals — don't touch |
 | `UserAccount` | Financial accounts (savings, investment, etc.) with `isDefault` flag |
 | `Category` | Transaction categories (expense/income) per user |
-| `Transaction` | `amount` (Int, raw units), `type` (Credit/Debit), `method` (Cash/Online) |
+| `Transaction` | `amount` (Int, stored in **paisa** = rupees × 100), `type` (Credit/Debit), `method` (Cash/Online), `isOneOff` (excludes from regular-spend analysis) |
 
 Account balance is computed at query time by summing Credit minus Debit transactions — there is no stored balance field.
+
+MongoDB's Prisma connector has no `Decimal` type, so `amount` stays `Int` and stores paisa instead of rupees to support fractional rupees. Convert with `toPaisa`/`fromPaisa` from `lib/currency.ts`. Server actions convert at the boundary — `createTransaction` takes/returns rupees, only the raw Prisma write/read is paisa. Never expose paisa values to `app/`.
 
 ### Environment variables
 

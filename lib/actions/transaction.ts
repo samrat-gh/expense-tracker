@@ -1,6 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
+import { fromPaisa, toPaisa } from "@/lib/currency";
 import { prisma } from "@/lib/prisma";
 
 export async function createTransaction(
@@ -10,6 +11,7 @@ export async function createTransaction(
   type: "Credit" | "Debit",
   method: "Cash" | "Online",
   remarks?: string,
+  isOneOff = false,
 ) {
   try {
     const session = await getSession();
@@ -53,10 +55,11 @@ export async function createTransaction(
         userId,
         accountId,
         categoryId,
-        amount,
+        amount: toPaisa(amount),
         type,
         method,
         remarks,
+        isOneOff,
       },
       include: {
         account: true,
@@ -67,7 +70,7 @@ export async function createTransaction(
     return {
       success: true,
       message: "Transaction created successfully",
-      data: transaction,
+      data: { ...transaction, amount: fromPaisa(transaction.amount) },
     };
   } catch (err) {
     console.error("Error creating transaction:", err);
@@ -108,7 +111,10 @@ export async function getTransactions(limit = 10, offset = 0) {
     return {
       success: true,
       data: {
-        transactions,
+        transactions: transactions.map((t) => ({
+          ...t,
+          amount: fromPaisa(t.amount),
+        })),
         total,
         limit,
         offset,
@@ -165,14 +171,15 @@ export async function getTransactionSummary() {
 
     const topCategories = Array.from(categoryMap.values())
       .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5);
+      .slice(0, 5)
+      .map((c) => ({ ...c, amount: fromPaisa(c.amount) }));
 
     return {
       success: true,
       data: {
-        totalCredit,
-        totalDebit,
-        net: totalCredit - totalDebit,
+        totalCredit: fromPaisa(totalCredit),
+        totalDebit: fromPaisa(totalDebit),
+        net: fromPaisa(totalCredit - totalDebit),
         transactionCount: transactions.length,
         topCategories,
       },
