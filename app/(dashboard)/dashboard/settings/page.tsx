@@ -7,13 +7,8 @@ import { cn } from "@/lib/utils";
 
 const CURRENCIES = [
   { code: "NPR", label: "Nepalese Rupee (NPR)" },
-  { code: "USD", label: "US Dollar (USD)" },
-  { code: "EUR", label: "Euro (EUR)" },
-  { code: "GBP", label: "British Pound (GBP)" },
   { code: "INR", label: "Indian Rupee (INR)" },
-  { code: "AUD", label: "Australian Dollar (AUD)" },
-  { code: "CAD", label: "Canadian Dollar (CAD)" },
-  { code: "JPY", label: "Japanese Yen (JPY)" },
+  { code: "USD", label: "US Dollar (USD)" },
 ];
 
 export default function SettingsPage() {

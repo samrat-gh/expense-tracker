@@ -2,11 +2,9 @@
 
 import {
   BarChart2,
-  Flag,
   HelpCircle,
   Home,
   Menu,
-  Receipt,
   Settings,
   Ungroup,
   Wallet,
@@ -102,9 +100,6 @@ export default function Sidebar() {
                   >
                     Categories
                   </NavItem>
-                  {/* <NavItem href="#" icon={Folder} onClick={handleNavItemClick}>
-                    Projects
-                  </NavItem> */}
                 </div>
               </div>
 
@@ -119,20 +114,6 @@ export default function Sidebar() {
                     onClick={handleNavItemClick}
                   >
                     Transactions
-                  </NavItem>
-                  <NavItem
-                    href="/dashboard/invoices"
-                    icon={Receipt}
-                    onClick={handleNavItemClick}
-                  >
-                    Invoices
-                  </NavItem>
-                  <NavItem
-                    href="/dashboard/goals"
-                    icon={Flag}
-                    onClick={handleNavItemClick}
-                  >
-                    Goals
                   </NavItem>
                 </div>
               </div>

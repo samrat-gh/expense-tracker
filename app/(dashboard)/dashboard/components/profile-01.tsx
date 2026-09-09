@@ -1,4 +1,4 @@
-import { CreditCard, MoveUpRight, Settings } from "lucide-react";
+import { MoveUpRight, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import Logout from "./logout";
@@ -15,34 +15,19 @@ interface Profile01Props {
   name: string;
   role: string;
   avatar: string;
-  subscription?: string;
 }
 
 export default function Profile01({
   name,
   role = "User",
   avatar = "/images/default-avatar.png",
-  subscription = "Free",
 }: Partial<Profile01Props> = {}) {
   const menuItems: MenuItem[] = [
     {
-      label: "Subscription",
-      value: subscription,
-      href: "#",
-      icon: <CreditCard className="h-4 w-4" />,
-      external: false,
-    },
-    {
       label: "Settings",
-      href: "#",
+      href: "/dashboard/settings",
       icon: <Settings className="h-4 w-4" />,
     },
-    // {
-    //   label: "Terms & Policies",
-    //   href: "#",
-    //   icon: <FileText className="h-4 w-4" />,
-    //   external: true,
-    // },
   ];
 
   return (
