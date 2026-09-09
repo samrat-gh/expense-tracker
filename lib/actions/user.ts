@@ -4,10 +4,14 @@ import { getSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/prisma";
 
 const defaultCategories = [
-  { name: "Personal", type: "expense" },
   { name: "Food", type: "expense" },
-  { name: "Clothing", type: "expense" },
-  { name: "Family Expenses", type: "expense" },
+  { name: "Groceries", type: "expense" },
+  { name: "Travel", type: "expense" },
+  { name: "Utilities", type: "expense" },
+  { name: "Shopping", type: "expense" },
+  { name: "Lend/Split", type: "expense" },
+  { name: "Salary", type: "income" },
+  { name: "Gig", type: "income" },
 ];
 
 
