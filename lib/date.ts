@@ -13,7 +13,10 @@ export function toDateInput(date: Date | string = new Date()): string {
 export function fromDateInput(value: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T00:00:00${OFFSET}`);
-  return Number.isNaN(date.getTime()) ? null : date;
+  // Round-trip rejects overflow like "2026-09-31", which Date rolls to Oct 1.
+  return Number.isNaN(date.getTime()) || toDateInput(date) !== value
+    ? null
+    : date;
 }
 
 // [start, end) of the Nepal-time month containing `date`.
@@ -42,4 +45,27 @@ export function formatMonth(date: Date = new Date()): string {
     month: "long",
     year: "numeric",
   });
+}
+
+export type Frequency = "weekly" | "monthly" | "yearly";
+export const FREQUENCIES: Frequency[] = ["weekly", "monthly", "yearly"];
+
+// Next "YYYY-MM-DD" after `ymd`. Monthly/yearly land on anchorDay, clamped to
+// the month's length (31st -> Feb 28 -> Mar 31).
+export function nextOccurrence(
+  ymd: string,
+  frequency: Frequency,
+  anchorDay: number,
+): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (frequency === "weekly") {
+    return new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
+  }
+  const months = frequency === "monthly" ? 1 : 12;
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  first.setUTCDate(Math.min(anchorDay, lastDay));
+  return first.toISOString().slice(0, 10);
 }

@@ -85,6 +85,7 @@ const formatCurrency = (amount: number) =>
 export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [total, setTotal] = useState(0);
+  const [totals, setTotals] = useState({ in: 0, out: 0 });
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | undefined>();
@@ -104,6 +105,7 @@ export default function TransactionsPage() {
         const page = result.data.transactions;
         setTransactions((prev) => (offset ? [...prev, ...page] : page));
         setTotal(result.data.total);
+        setTotals(result.data.totals);
       }
       setLoading(false);
     },
@@ -261,6 +263,16 @@ export default function TransactionsPage() {
           onChange={(e) => setFilter({ month: e.target.value || undefined })}
           className={filterClass}
         />
+        {filters.tag && (
+          <button
+            type="button"
+            onClick={() => setFilter({ tag: undefined })}
+            className="rounded-full bg-blue-100 px-3 py-2 text-blue-700 text-sm dark:bg-blue-900/30 dark:text-blue-300"
+            title="Remove tag filter"
+          >
+            #{filters.tag} ×
+          </button>
+        )}
         {hasFilters && (
           <button
             type="button"
@@ -341,6 +353,20 @@ export default function TransactionsPage() {
                             {transaction.remarks}
                           </p>
                         )}
+                        {transaction.tags && transaction.tags.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {transaction.tags.map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() => setFilter({ tag })}
+                                className="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700 text-xs hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                              >
+                                #{tag}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-3">
                         <span className="text-gray-600 text-sm dark:text-gray-400">
@@ -394,6 +420,8 @@ export default function TransactionsPage() {
           <div className="flex items-center justify-between px-6 py-3 text-gray-600 text-sm dark:text-gray-400">
             <span>
               Showing {transactions.length} of {total}
+              {hasFilters &&
+                ` · In ${formatCurrency(totals.in)} · Out ${formatCurrency(totals.out)} · Net ${formatCurrency(totals.in - totals.out)}`}
             </span>
             {transactions.length < total && (
               <button

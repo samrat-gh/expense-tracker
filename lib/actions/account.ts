@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth-server";
 import { fromPaisa, toOptionalPaisa } from "@/lib/currency";
 import { accountBalance } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
+import { postDueRecurring } from "@/lib/recurring";
 
 export async function getAccounts() {
   try {
@@ -16,6 +17,8 @@ export async function getAccounts() {
         data: null,
       };
     }
+
+    await postDueRecurring(session.user.id);
 
     const accounts = await prisma.userAccount.findMany({
       where: { userId: session.user.id },

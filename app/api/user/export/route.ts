@@ -37,6 +37,7 @@ export async function GET() {
       "category",
       "remarks",
       "one_off",
+      "tags",
     ],
     ...transactions.map((t) => [
       toDateInput(t.date),
@@ -47,6 +48,7 @@ export async function GET() {
       t.category?.name,
       t.remarks,
       t.isOneOff,
+      t.tags.join("; "),
     ]),
   ]);
 

@@ -5,6 +5,7 @@ import {
   HelpCircle,
   Home,
   Menu,
+  Repeat,
   Settings,
   Ungroup,
   Wallet,
@@ -114,6 +115,13 @@ export default function Sidebar() {
                     onClick={handleNavItemClick}
                   >
                     Transactions
+                  </NavItem>
+                  <NavItem
+                    href="/dashboard/recurring"
+                    icon={Repeat}
+                    onClick={handleNavItemClick}
+                  >
+                    Recurring
                   </NavItem>
                 </div>
               </div>

@@ -19,8 +19,9 @@ import {
   type TransactionInput,
   updateTransaction,
 } from "@/lib/actions/transaction";
-import { toDateInput } from "@/lib/date";
+import { FREQUENCIES, type Frequency, toDateInput } from "@/lib/date";
 import type { TransactionType } from "@/lib/ledger";
+import { parseTags } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 
 interface Option {
@@ -38,6 +39,7 @@ export interface EditableTransaction {
   type: string;
   remarks?: string | null;
   isOneOff?: boolean;
+  tags?: string[];
   date: Date | string;
 }
 
@@ -66,6 +68,8 @@ const emptyForm = () => ({
   remarks: "",
   isOneOff: false,
   date: toDateInput(),
+  tags: "",
+  repeat: "" as Frequency | "",
 });
 
 const formFrom = (t: EditableTransaction) => ({
@@ -77,6 +81,8 @@ const formFrom = (t: EditableTransaction) => ({
   remarks: t.remarks ?? "",
   isOneOff: Boolean(t.isOneOff),
   date: toDateInput(t.date),
+  tags: (t.tags ?? []).join(", "),
+  repeat: "" as Frequency | "",
 });
 
 export default function AddTransactionModal({
@@ -92,6 +98,8 @@ export default function AddTransactionModal({
   const categoryId = useId();
   const dateId = useId();
   const remarksId = useId();
+  const tagsId = useId();
+  const repeatId = useId();
 
   const [accounts, setAccounts] = useState<Option[]>([]);
   const [categories, setCategories] = useState<Option[]>([]);
@@ -161,6 +169,8 @@ export default function AddTransactionModal({
       remarks: formData.remarks || undefined,
       isOneOff: formData.isOneOff,
       date: formData.date,
+      tags: parseTags(formData.tags),
+      repeat: formData.repeat || undefined,
     };
 
     setLoading(true);
@@ -349,6 +359,39 @@ export default function AddTransactionModal({
                 rows={2}
               />
             </div>
+
+            {/* Tags */}
+            <div className="space-y-2">
+              <Label htmlFor={tagsId}>Tags (Optional)</Label>
+              <Input
+                id={tagsId}
+                placeholder="e.g. client a, bike"
+                value={formData.tags}
+                onChange={(e) => set({ tags: e.target.value })}
+              />
+            </div>
+
+            {/* Repeat (new entries only; manage rules on the Recurring page) */}
+            {!transaction && (
+              <div className="space-y-2">
+                <label htmlFor={repeatId}>Repeat</label>
+                <select
+                  id={repeatId}
+                  value={formData.repeat}
+                  onChange={(e) =>
+                    set({ repeat: e.target.value as Frequency | "" })
+                  }
+                  className={fieldClass}
+                >
+                  <option value="">Don't repeat</option>
+                  {FREQUENCIES.map((f) => (
+                    <option key={f} value={f} className="capitalize">
+                      {f[0].toUpperCase() + f.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             {/* One-off */}
             {formData.type === "Debit" && (

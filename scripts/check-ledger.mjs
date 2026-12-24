@@ -2,8 +2,14 @@
 import assert from "node:assert/strict";
 import { toCsv } from "../lib/csv.ts";
 import { toOptionalPaisa } from "../lib/currency.ts";
-import { fromDateInput, monthRange, toDateInput } from "../lib/date.ts";
+import {
+  fromDateInput,
+  monthRange,
+  nextOccurrence,
+  toDateInput,
+} from "../lib/date.ts";
 import { accountBalance, netSpend, summarize } from "../lib/ledger.ts";
+import { parseTags } from "../lib/tags.ts";
 
 // Bank: +65000 salary, -500 food, -10000 transfer to eSewa. eSewa: +10000 in.
 const bank = [
@@ -64,6 +70,9 @@ assert.equal(
 );
 assert.equal(toDateInput(fromDateInput("2026-03-05")), "2026-03-05");
 assert.equal(fromDateInput("05/03/2026"), null);
+assert.equal(fromDateInput("2026-09-31"), null);
+assert.equal(fromDateInput("2026-02-29"), null);
+assert.notEqual(fromDateInput("2028-02-29"), null);
 
 assert.equal(
   toCsv([
@@ -87,5 +96,18 @@ assert.equal(toOptionalPaisa(null), null);
 assert.equal(toOptionalPaisa(0), null);
 assert.equal(toOptionalPaisa(-5), undefined);
 assert.equal(toOptionalPaisa(Number.NaN), undefined);
+
+// Recurring dates.
+assert.equal(nextOccurrence("2026-01-31", "monthly", 31), "2026-02-28");
+assert.equal(nextOccurrence("2026-02-28", "monthly", 31), "2026-03-31");
+assert.equal(nextOccurrence("2026-12-15", "monthly", 15), "2027-01-15");
+assert.equal(nextOccurrence("2026-12-29", "weekly", 29), "2027-01-05");
+assert.equal(nextOccurrence("2028-02-29", "yearly", 29), "2029-02-28");
+
+// Tags.
+assert.deepEqual(parseTags(" Client A, #bike,,client a , "), [
+  "client a",
+  "bike",
+]);
 
 console.log("ledger checks passed");

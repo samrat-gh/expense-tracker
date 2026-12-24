@@ -1,11 +1,17 @@
 import { CreditCard, PieChart, Wallet } from "lucide-react";
 import AddTransactionButton from "@/components/add-transaction-button";
+import { getSession } from "@/lib/auth-server";
+import { postDueRecurring } from "@/lib/recurring";
 import List01 from "./components/list-01";
 import List02 from "./components/list-02";
 import List03 from "./components/list-03";
 import MonthSummary from "./components/month-summary";
 
-export default function Dashboard() {
+export default async function Dashboard() {
+  // Post due recurring entries before the cards below read balances.
+  const session = await getSession();
+  if (session) await postDueRecurring(session.user.id);
+
   return (
     <>
       <AddTransactionButton />

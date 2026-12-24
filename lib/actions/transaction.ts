@@ -3,9 +3,17 @@
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth-server";
 import { fromPaisa, toPaisa } from "@/lib/currency";
-import { fromDateInput, monthRange } from "@/lib/date";
+import {
+  FREQUENCIES,
+  type Frequency,
+  fromDateInput,
+  monthRange,
+  toDateInput,
+} from "@/lib/date";
 import { summarize, type TransactionType } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
+import { nextDateAfter, postDueRecurring } from "@/lib/recurring";
+import { normalizeTags } from "@/lib/tags";
 
 export interface TransactionInput {
   accountId: string;
@@ -16,6 +24,8 @@ export interface TransactionInput {
   remarks?: string;
   isOneOff?: boolean;
   date?: string; // "YYYY-MM-DD", Nepal time; defaults to now
+  tags?: string[];
+  repeat?: Frequency; // create only: also make a recurring rule
 }
 
 const include = { account: true, toAccount: true, category: true } as const;
@@ -70,6 +80,7 @@ async function toTransactionData(userId: string, input: TransactionInput) {
       remarks: input.remarks || null,
       // Only spends can be one-off spends.
       isOneOff: type === "Debit" && Boolean(input.isOneOff),
+      tags: normalizeTags(input.tags),
       ...(date && { date }),
     },
   };
@@ -82,10 +93,30 @@ export async function createTransaction(input: TransactionInput) {
 
     const result = await toTransactionData(session.user.id, input);
     if ("error" in result) return { success: false, message: result.error };
+    if (input.repeat && !FREQUENCIES.includes(input.repeat)) {
+      return { success: false, message: "Invalid repeat frequency" };
+    }
 
-    const transaction = await prisma.transaction.create({
-      data: { ...result.data, userId: session.user.id },
-      include,
+    const userId = session.user.id;
+    const transaction = await prisma.$transaction(async (tx) => {
+      const created = await tx.transaction.create({
+        data: { ...result.data, userId },
+        include,
+      });
+      if (input.repeat) {
+        const { isOneOff: _, ...rule } = result.data;
+        const anchorDay = Number(toDateInput(created.date).slice(8));
+        await tx.recurringTransaction.create({
+          data: {
+            ...rule,
+            userId,
+            frequency: input.repeat,
+            anchorDay,
+            nextDate: nextDateAfter(created.date, input.repeat, anchorDay),
+          },
+        });
+      }
+      return created;
     });
 
     return {
@@ -139,7 +170,8 @@ export async function updateTransaction(
 }
 
 export interface TransactionFilters {
-  q?: string; // matches remarks or category name
+  q?: string; // matches remarks, category name, or an exact tag
+  tag?: string;
   accountId?: string; // either side of a transfer
   categoryId?: string;
   type?: TransactionType;
@@ -156,6 +188,7 @@ function filterWhere(userId: string, f: TransactionFilters = {}) {
       OR: [
         { remarks: { contains: q, mode: "insensitive" } },
         { category: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tags: { has: q.toLowerCase() } },
       ],
     });
   }
@@ -165,6 +198,7 @@ function filterWhere(userId: string, f: TransactionFilters = {}) {
     });
   }
   if (f.categoryId) where.categoryId = f.categoryId;
+  if (f.tag) where.tags = { has: f.tag.toLowerCase() };
   if (f.type) where.type = f.type;
   if (f.month) {
     const first = fromDateInput(`${f.month}-01`);
@@ -194,6 +228,8 @@ export async function getTransactions(
       };
     }
 
+    if (offset === 0) await postDueRecurring(session.user.id);
+
     const where = filterWhere(session.user.id, filters);
     const transactions = await prisma.transaction.findMany({
       where,
@@ -204,7 +240,17 @@ export async function getTransactions(
       include,
     });
 
-    const total = await prisma.transaction.count({ where });
+    const [total, sums] = await Promise.all([
+      prisma.transaction.count({ where }),
+      prisma.transaction.groupBy({
+        by: ["type"],
+        where,
+        _sum: { amount: true },
+      }),
+    ]);
+    // Money in/out for the filtered set, e.g. net per client tag.
+    const sumOf = (type: string) =>
+      fromPaisa(sums.find((g) => g.type === type)?._sum.amount ?? 0);
 
     return {
       success: true,
@@ -214,6 +260,7 @@ export async function getTransactions(
           amount: fromPaisa(t.amount),
         })),
         total,
+        totals: { in: sumOf("Credit"), out: sumOf("Debit") },
         limit,
         offset,
       },
@@ -236,6 +283,8 @@ export async function getTransactionSummary() {
     if (!session) {
       return { success: false, data: null, message: "Unauthorized" };
     }
+
+    await postDueRecurring(session.user.id);
 
     const { start, end } = monthRange();
     const transactions = await prisma.transaction.findMany({

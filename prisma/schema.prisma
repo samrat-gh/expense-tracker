@@ -22,6 +22,7 @@ model User {
   oauthAccounts Account[]
   userAccounts  UserAccount[]
   categories    Category[]
+  recurring     RecurringTransaction[]
 
   @@map("users")
 }
@@ -86,9 +87,11 @@ model UserAccount {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[] @relation("AccountTransactions")
-  transfersIn  Transaction[] @relation("TransferTarget")
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]          @relation("AccountTransactions")
+  transfersIn  Transaction[]          @relation("TransferTarget")
+  recurring    RecurringTransaction[] @relation("RecurringAccount")
+  recurringIn  RecurringTransaction[] @relation("RecurringTarget")
 
   @@index([userId])
   @@map("user_accounts")
@@ -103,8 +106,9 @@ model Category {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  recurring    RecurringTransaction[]
 
   @@index([userId])
   @@map("categories")
@@ -119,6 +123,7 @@ model Transaction {
   amount      Int // paisa (rupees * 100), see lib/currency.ts
   type        String // Debit, Credit, Transfer
   remarks     String?
+  tags        String[] // lowercase, see lib/tags.ts
   isOneOff    Boolean  @default(false) // one-time/occasion spend, excluded from regular-spend analysis
   date        DateTime @default(now())
   createdAt   DateTime @default(now())
@@ -134,4 +139,32 @@ model Transaction {
   @@index([toAccountId])
   @@index([categoryId])
   @@map("transactions")
+}
+
+// Rule that posts a Transaction every period. lib/recurring.ts posts due
+// occurrences when the user opens the app (no cron).
+model RecurringTransaction {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String
+  accountId   String   @db.ObjectId
+  toAccountId String?  @db.ObjectId
+  categoryId  String?  @db.ObjectId
+  amount      Int // paisa
+  type        String // Debit, Credit, Transfer
+  remarks     String?
+  tags        String[]
+  frequency   String // weekly, monthly, yearly
+  anchorDay   Int // day of month it started on, so a 31st rule stays at month end
+  nextDate    DateTime // next occurrence to post, midnight Nepal time
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account   UserAccount  @relation("RecurringAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  toAccount UserAccount? @relation("RecurringTarget", fields: [toAccountId], references: [id], onDelete: Cascade)
+  category  Category?    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, nextDate])
+  @@map("recurring_transactions")
 }
