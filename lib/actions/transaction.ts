@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth-server";
 import { fromPaisa, toPaisa } from "@/lib/currency";
 import { fromDateInput, monthRange } from "@/lib/date";
@@ -137,7 +138,51 @@ export async function updateTransaction(
   }
 }
 
-export async function getTransactions(limit = 10, offset = 0) {
+export interface TransactionFilters {
+  q?: string; // matches remarks or category name
+  accountId?: string; // either side of a transfer
+  categoryId?: string;
+  type?: TransactionType;
+  month?: string; // "YYYY-MM", Nepal time
+}
+
+function filterWhere(userId: string, f: TransactionFilters = {}) {
+  const where: Prisma.TransactionWhereInput = { userId };
+  const and: Prisma.TransactionWhereInput[] = [];
+
+  const q = f.q?.trim();
+  if (q) {
+    and.push({
+      OR: [
+        { remarks: { contains: q, mode: "insensitive" } },
+        { category: { is: { name: { contains: q, mode: "insensitive" } } } },
+      ],
+    });
+  }
+  if (f.accountId) {
+    and.push({
+      OR: [{ accountId: f.accountId }, { toAccountId: f.accountId }],
+    });
+  }
+  if (f.categoryId) where.categoryId = f.categoryId;
+  if (f.type) where.type = f.type;
+  if (f.month) {
+    const first = fromDateInput(`${f.month}-01`);
+    if (first) {
+      const { start, end } = monthRange(first);
+      where.date = { gte: start, lt: end };
+    }
+  }
+
+  if (and.length) where.AND = and;
+  return where;
+}
+
+export async function getTransactions(
+  limit = 10,
+  offset = 0,
+  filters?: TransactionFilters,
+) {
   try {
     const session = await getSession();
 
@@ -149,8 +194,9 @@ export async function getTransactions(limit = 10, offset = 0) {
       };
     }
 
+    const where = filterWhere(session.user.id, filters);
     const transactions = await prisma.transaction.findMany({
-      where: { userId: session.user.id },
+      where,
       // Backdated entries share a midnight timestamp; newest-entered first.
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       take: limit,
@@ -158,9 +204,7 @@ export async function getTransactions(limit = 10, offset = 0) {
       include,
     });
 
-    const total = await prisma.transaction.count({
-      where: { userId: session.user.id },
-    });
+    const total = await prisma.transaction.count({ where });
 
     return {
       success: true,
@@ -184,7 +228,8 @@ export async function getTransactions(limit = 10, offset = 0) {
   }
 }
 
-// Current month (Nepal time) income/expense, transfers excluded.
+// Current month (Nepal time) income/expense, transfers excluded, refunds
+// netted against expense.
 export async function getTransactionSummary() {
   try {
     const session = await getSession();
@@ -207,6 +252,11 @@ export async function getTransactionSummary() {
         totalDebit: fromPaisa(s.expense),
         oneOffDebit: fromPaisa(s.oneOffExpense),
         net: fromPaisa(s.net),
+        savingsRate: s.savingsRate,
+        incomeSources: s.incomeSources.map((c) => ({
+          ...c,
+          amount: fromPaisa(c.amount),
+        })),
         transactionCount: transactions.length,
         topCategories: s.topCategories.map((c) => ({
           ...c,

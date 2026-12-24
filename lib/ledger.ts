@@ -21,45 +21,68 @@ export function accountBalance(own: Row[], transfersIn: Row[]): number {
 interface SummaryRow extends Row {
   isOneOff: boolean;
   categoryId: string | null;
-  category: { name: string } | null;
+  category: { name: string; type: string } | null;
 }
 
+type Bucket = { name: string; amount: number; count: number };
+
+function add(map: Map<string, Bucket>, t: SummaryRow, amount: number) {
+  const key = t.categoryId ?? "none";
+  const entry = map.get(key) ?? {
+    name: t.category?.name ?? "Uncategorized",
+    amount: 0,
+    count: 0,
+  };
+  entry.amount += amount;
+  entry.count += 1;
+  map.set(key, entry);
+}
+
+const top = (map: Map<string, Bucket>, n: number) =>
+  [...map.values()]
+    .filter((b) => b.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, n);
+
+// A Credit against an expense category is a refund.
+export const isRefund = (t: {
+  type: string;
+  category: { type: string } | null;
+}) => t.type === "Credit" && t.category?.type === "expense";
+
 // Transfers move money between own accounts, so they are neither income nor
-// expense. One-off spends count as expense but are also reported separately.
+// expense. Refunds reduce expense (and their category) instead of counting as
+// income. One-off spends count as expense but are also reported separately.
 export function summarize(rows: SummaryRow[]) {
   let income = 0;
   let expense = 0;
   let oneOffExpense = 0;
-  const byCategory = new Map<
-    string,
-    { name: string; amount: number; count: number }
-  >();
+  const spending = new Map<string, Bucket>();
+  const sources = new Map<string, Bucket>();
 
   for (const t of rows) {
-    if (t.type === "Credit") income += t.amount;
-    if (t.type !== "Debit") continue;
-
-    expense += t.amount;
-    if (t.isOneOff) oneOffExpense += t.amount;
-
-    const key = t.categoryId ?? "none";
-    const entry = byCategory.get(key) ?? {
-      name: t.category?.name ?? "Uncategorized",
-      amount: 0,
-      count: 0,
-    };
-    entry.amount += t.amount;
-    entry.count += 1;
-    byCategory.set(key, entry);
+    if (t.type === "Debit") {
+      expense += t.amount;
+      if (t.isOneOff) oneOffExpense += t.amount;
+      add(spending, t, t.amount);
+    } else if (isRefund(t)) {
+      expense -= t.amount;
+      add(spending, t, -t.amount);
+    } else if (t.type === "Credit") {
+      income += t.amount;
+      add(sources, t, t.amount);
+    }
   }
 
+  const net = income - expense;
   return {
     income,
     expense,
     oneOffExpense,
-    net: income - expense,
-    topCategories: [...byCategory.values()]
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5),
+    net,
+    // Share of income kept this period, as a percent; null with no income.
+    savingsRate: income > 0 ? Math.round((net / income) * 100) : null,
+    topCategories: top(spending, 5),
+    incomeSources: top(sources, 10),
   };
 }

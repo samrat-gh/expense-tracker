@@ -100,6 +100,11 @@ export default async function AnalyticsPage() {
               >
                 {formatCurrency(summary?.net ?? 0)}
               </h2>
+              {summary?.savingsRate != null && (
+                <p className="mt-1 text-gray-500 text-xs dark:text-gray-400">
+                  {summary.savingsRate}% savings rate
+                </p>
+              )}
             </div>
             <div className="rounded-lg bg-blue-100 p-2 dark:bg-blue-900/30">
               <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />

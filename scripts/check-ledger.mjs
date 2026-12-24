@@ -1,5 +1,6 @@
 // Run: node scripts/check-ledger.mjs
 import assert from "node:assert/strict";
+import { toCsv } from "../lib/csv.ts";
 import { fromDateInput, monthRange, toDateInput } from "../lib/date.ts";
 import { accountBalance, summarize } from "../lib/ledger.ts";
 
@@ -13,27 +14,44 @@ const transfer = bank[2];
 assert.equal(accountBalance(bank, []), 5_450_000);
 assert.equal(accountBalance([], [transfer]), 1_000_000);
 
-const row = (type, amount, isOneOff = false, name = "Food") => ({
+const row = (
+  type,
+  amount,
+  isOneOff = false,
+  name = "Food",
+  catType = "expense",
+) => ({
   type,
   amount,
   isOneOff,
   categoryId: type === "Transfer" ? null : name,
-  category: type === "Transfer" ? null : { name },
+  category: type === "Transfer" ? null : { name, type: catType },
 });
 const s = summarize([
-  row("Credit", 6_500_000, false, "Salary"),
+  row("Credit", 6_500_000, false, "Salary", "income"),
+  row("Credit", 1_500_000, false, "Gig", "income"),
   row("Debit", 50_000),
   row("Debit", 200_000, true, "Wedding gift"),
+  row("Credit", 20_000), // refund on Food
   row("Transfer", 1_000_000),
 ]);
-assert.equal(s.income, 6_500_000);
-assert.equal(s.expense, 250_000); // transfer excluded
+assert.equal(s.income, 8_000_000); // refund not counted as income
+assert.equal(s.expense, 230_000); // transfer excluded, refund subtracted
 assert.equal(s.oneOffExpense, 200_000);
-assert.equal(s.net, 6_250_000);
+assert.equal(s.net, 7_770_000);
+assert.equal(s.savingsRate, 97);
 assert.deepEqual(
-  s.topCategories.map((c) => c.name),
-  ["Wedding gift", "Food"], // income category not listed as spending
+  s.topCategories.map((c) => [c.name, c.amount]),
+  [
+    ["Wedding gift", 200_000],
+    ["Food", 30_000],
+  ], // income categories not listed as spending
 );
+assert.deepEqual(
+  s.incomeSources.map((c) => c.name),
+  ["Salary", "Gig"],
+);
+assert.equal(summarize([]).savingsRate, null);
 
 // 23:00 UTC Dec 31 is already Jan 1 05:45 in Nepal.
 const nyEve = new Date("2026-12-31T23:00:00Z");
@@ -45,5 +63,13 @@ assert.equal(
 );
 assert.equal(toDateInput(fromDateInput("2026-03-05")), "2026-03-05");
 assert.equal(fromDateInput("05/03/2026"), null);
+
+assert.equal(
+  toCsv([
+    ["a", 1, null, true],
+    ['say "hi", ok', "=SUM(A1)", "-5"],
+  ]),
+  'a,1,,true\r\n"say ""hi"", ok",\'=SUM(A1),\'-5',
+);
 
 console.log("ledger checks passed");

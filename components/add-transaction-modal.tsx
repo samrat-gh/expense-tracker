@@ -314,6 +314,13 @@ export default function AddTransactionModal({
                     </optgroup>
                   ))}
                 </select>
+                {formData.type === "Credit" &&
+                  categories.find((c) => c.id === formData.categoryId)?.type ===
+                    "expense" && (
+                    <p className="text-muted-foreground text-xs">
+                      Counts as a refund: reduces this category's spending.
+                    </p>
+                  )}
               </div>
             )}
 

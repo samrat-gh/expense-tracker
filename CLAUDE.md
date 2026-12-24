@@ -46,7 +46,7 @@ The real schema is simpler than the `prisma/README.md` describes (that doc refle
 | `Category` | Transaction categories (expense/income) per user |
 | `Transaction` | `amount` (Int, stored in **paisa** = rupees × 100), `type` (Credit/Debit/Transfer), `isOneOff` (excludes from regular-spend analysis). Transfer rows have `toAccountId` and no `categoryId` |
 
-Account balance is computed at query time (`accountBalance` in `lib/ledger.ts`): Credit adds, Debit and outgoing Transfer subtract, incoming Transfer adds — there is no stored balance field. Transfers are never income or expense; investing is a Transfer to an `investment` account.
+Account balance is computed at query time (`accountBalance` in `lib/ledger.ts`): Credit adds, Debit and outgoing Transfer subtract, incoming Transfer adds — there is no stored balance field. Transfers are never income or expense; investing is a Transfer to an `investment` account. A Credit against an `expense` category is a refund (`isRefund`): it reduces expense instead of counting as income. `/api/user/export` downloads all transactions as CSV.
 
 Dates: calendar logic (today, month ranges, display) uses Asia/Kathmandu via `lib/date.ts`. Form dates are `YYYY-MM-DD` strings stored as midnight Nepal time. AD only.
 
