@@ -82,6 +82,7 @@ model UserAccount {
   name      String
   type      String // cash, bank, wallet, savings, investment
   isDefault Boolean  @default(false)
+  target    Int? // savings goal in paisa; null = no goal
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -98,6 +99,7 @@ model Category {
   userId    String
   name      String
   type      String   @default("expense") // expense, income
+  budget    Int? // monthly limit in paisa, expense categories only
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

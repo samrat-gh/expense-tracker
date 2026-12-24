@@ -86,3 +86,16 @@ export function summarize(rows: SummaryRow[]) {
     incomeSources: top(sources, 10),
   };
 }
+
+// Net spend for an expense category: Debits minus refunds (Credits).
+// For an income category, the negation is net income.
+export const netSpend = (rows: Row[]) =>
+  rows.reduce(
+    (sum, t) =>
+      t.type === "Debit"
+        ? sum + t.amount
+        : t.type === "Credit"
+          ? sum - t.amount
+          : sum,
+    0,
+  );

@@ -132,6 +132,15 @@ export default async function List01({ className }: List01Props) {
                   <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
                     {formatCurrency(account.balance)}
                   </span>
+                  {account.target != null && (
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                      {Math.max(
+                        0,
+                        Math.floor((account.balance / account.target) * 100),
+                      )}
+                      % of {formatCurrency(account.target)}
+                    </p>
+                  )}
                 </div>
               </div>
             ))

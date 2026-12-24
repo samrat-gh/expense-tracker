@@ -1,7 +1,9 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
-import { fromPaisa } from "@/lib/currency";
+import { fromPaisa, toOptionalPaisa } from "@/lib/currency";
+import { monthRange } from "@/lib/date";
+import { netSpend } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 
 export async function getCategories() {
@@ -20,26 +22,31 @@ export async function getCategories() {
       where: { userId: session.user.id },
       include: {
         transactions: {
-          select: {
-            id: true,
-            amount: true,
-          },
+          select: { amount: true, type: true, date: true },
         },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Add transaction count and total amount
-    const categoriesWithStats = categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      type: category.type,
-      transactionCount: category.transactions.length,
-      totalAmount: fromPaisa(
-        category.transactions.reduce((sum, tx) => sum + tx.amount, 0),
-      ),
-      createdAt: category.createdAt,
-    }));
+    // totalAmount: all-time net spend (expense) or net income (income).
+    // monthSpent: this month's net spend, for budgets.
+    const { start, end } = monthRange();
+    const categoriesWithStats = categories.map((category) => {
+      const sign = category.type === "income" ? -1 : 1;
+      const thisMonth = category.transactions.filter(
+        (t) => t.date >= start && t.date < end,
+      );
+      return {
+        id: category.id,
+        name: category.name,
+        type: category.type,
+        budget: category.budget == null ? null : fromPaisa(category.budget),
+        transactionCount: category.transactions.length,
+        totalAmount: fromPaisa(sign * netSpend(category.transactions)),
+        monthSpent: fromPaisa(sign * netSpend(thisMonth)),
+        createdAt: category.createdAt,
+      };
+    });
 
     return {
       success: true,
@@ -55,7 +62,11 @@ export async function getCategories() {
   }
 }
 
-export async function createCategory(name: string) {
+export async function createCategory(
+  name: string,
+  type: "expense" | "income" = "expense",
+  budget?: number | null,
+) {
   try {
     const session = await getSession();
 
@@ -73,11 +84,19 @@ export async function createCategory(name: string) {
       };
     }
 
+    if (type !== "expense" && type !== "income") {
+      return { success: false, message: "Invalid category type" };
+    }
+    const budgetPaisa = type === "expense" ? toOptionalPaisa(budget) : null;
+    if (budgetPaisa === undefined) {
+      return { success: false, message: "Invalid budget" };
+    }
+
     // Check if category already exists
     const existing = await prisma.category.findFirst({
       where: {
         userId: session.user.id,
-        name: name.toLowerCase(),
+        name: { equals: name.trim(), mode: "insensitive" },
       },
     });
 
@@ -91,7 +110,9 @@ export async function createCategory(name: string) {
     const category = await prisma.category.create({
       data: {
         userId: session.user.id,
-        name,
+        name: name.trim(),
+        type,
+        budget: budgetPaisa,
       },
     });
 
@@ -109,7 +130,11 @@ export async function createCategory(name: string) {
   }
 }
 
-export async function updateCategory(categoryId: string, name: string) {
+export async function updateCategory(
+  categoryId: string,
+  name: string,
+  budget?: number | null,
+) {
   try {
     const session = await getSession();
 
@@ -134,9 +159,18 @@ export async function updateCategory(categoryId: string, name: string) {
       };
     }
 
+    if (!name || name.trim().length === 0) {
+      return { success: false, message: "Category name is required" };
+    }
+    const budgetPaisa =
+      category.type === "expense" ? toOptionalPaisa(budget) : null;
+    if (budgetPaisa === undefined) {
+      return { success: false, message: "Invalid budget" };
+    }
+
     const updated = await prisma.category.update({
       where: { id: categoryId },
-      data: { name },
+      data: { name: name.trim(), budget: budgetPaisa },
     });
 
     return {

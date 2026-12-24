@@ -9,3 +9,12 @@ export function toPaisa(rupees: number): number {
 export function fromPaisa(paisa: number): number {
   return paisa / PAISA_PER_RUPEE;
 }
+
+// Optional amount in rupees (budget, goal target). null or 0 clears it.
+// Returns undefined when the value is invalid so callers can reject it.
+export function toOptionalPaisa(
+  rupees?: number | null,
+): number | null | undefined {
+  if (rupees == null || rupees === 0) return null;
+  return Number.isFinite(rupees) && rupees > 0 ? toPaisa(rupees) : undefined;
+}

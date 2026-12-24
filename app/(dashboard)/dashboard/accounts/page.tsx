@@ -1,8 +1,10 @@
 "use client";
 
 import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { GoalProgress } from "@/components/progress-bar";
 import {
   createAccount,
   deleteAccount,
@@ -24,14 +26,17 @@ interface Account {
   name: string;
   type: string;
   balance: number;
+  target: number | null;
 }
+
+const emptyForm = { name: "", type: "cash", target: "" };
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: "", type: "cash" });
+  const [formData, setFormData] = useState(emptyForm);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -52,23 +57,18 @@ export default function AccountsPage() {
       return;
     }
 
+    const target = formData.target ? Number.parseFloat(formData.target) : null;
+
     try {
-      if (editingId) {
-        const result = await updateAccount(
-          editingId,
-          formData.name,
-          formData.type,
-        );
-        if (result.success) {
-          toast.success("Account updated successfully");
-        }
-      } else {
-        const result = await createAccount(formData.name, formData.type);
-        if (result.success) {
-          toast.success("Account created successfully");
-        }
+      const result = editingId
+        ? await updateAccount(editingId, formData.name, formData.type, target)
+        : await createAccount(formData.name, formData.type, target);
+      if (!result.success) {
+        toast.error(result.message || "Failed to save account");
+        return;
       }
-      setFormData({ name: "", type: "cash" });
+      toast.success(editingId ? "Account updated" : "Account created");
+      setFormData(emptyForm);
       setEditingId(null);
       setIsCreateModalOpen(false);
       await loadAccounts();
@@ -79,7 +79,11 @@ export default function AccountsPage() {
   };
 
   const handleEdit = (account: Account) => {
-    setFormData({ name: account.name, type: account.type });
+    setFormData({
+      name: account.name,
+      type: account.type,
+      target: account.target == null ? "" : String(account.target),
+    });
     setEditingId(account.id);
     setIsCreateModalOpen(true);
   };
@@ -106,7 +110,7 @@ export default function AccountsPage() {
   const closeModal = () => {
     setIsCreateModalOpen(false);
     setEditingId(null);
-    setFormData({ name: "", type: "cash" });
+    setFormData(emptyForm);
   };
 
   const formatCurrency = (amount: number) => {
@@ -195,6 +199,19 @@ export default function AccountsPage() {
                 <h4 className="font-bold text-2xl text-gray-900 dark:text-white">
                   {formatCurrency(account.balance)}
                 </h4>
+                {account.target != null && (
+                  <GoalProgress
+                    balance={account.balance}
+                    target={account.target}
+                    format={formatCurrency}
+                  />
+                )}
+                <Link
+                  href={`/dashboard/transactions?account=${account.id}`}
+                  className="mt-3 inline-block text-blue-600 text-xs hover:underline dark:text-blue-400"
+                >
+                  View history
+                </Link>
               </div>
             </div>
           ))}
@@ -261,6 +278,31 @@ export default function AccountsPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                  Savings Goal (optional)
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={formData.target}
+                  onChange={(e) =>
+                    setFormData({ ...formData, target: e.target.value })
+                  }
+                  placeholder="e.g., 180000 for an emergency fund"
+                  className={cn(
+                    "w-full rounded-lg border border-gray-300 dark:border-gray-700",
+                    "bg-white dark:bg-gray-900",
+                    "px-3 py-2",
+                    "text-gray-900 dark:text-white",
+                    "placeholder-gray-500 dark:placeholder-gray-400",
+                    "focus:outline-none focus:ring-2 focus:ring-blue-500",
+                  )}
+                />
               </div>
 
               <div className="flex gap-3 pt-4">

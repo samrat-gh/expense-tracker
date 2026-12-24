@@ -1,8 +1,9 @@
 // Run: node scripts/check-ledger.mjs
 import assert from "node:assert/strict";
 import { toCsv } from "../lib/csv.ts";
+import { toOptionalPaisa } from "../lib/currency.ts";
 import { fromDateInput, monthRange, toDateInput } from "../lib/date.ts";
-import { accountBalance, summarize } from "../lib/ledger.ts";
+import { accountBalance, netSpend, summarize } from "../lib/ledger.ts";
 
 // Bank: +65000 salary, -500 food, -10000 transfer to eSewa. eSewa: +10000 in.
 const bank = [
@@ -71,5 +72,20 @@ assert.equal(
   ]),
   'a,1,,true\r\n"say ""hi"", ok",\'=SUM(A1),\'-5',
 );
+
+// Budgets: refunds reduce category spend; transfers ignored.
+assert.equal(
+  netSpend([
+    { type: "Debit", amount: 50_000 },
+    { type: "Credit", amount: 20_000 },
+    { type: "Transfer", amount: 99_999 },
+  ]),
+  30_000,
+);
+assert.equal(toOptionalPaisa(180_000), 18_000_000);
+assert.equal(toOptionalPaisa(null), null);
+assert.equal(toOptionalPaisa(0), null);
+assert.equal(toOptionalPaisa(-5), undefined);
+assert.equal(toOptionalPaisa(Number.NaN), undefined);
 
 console.log("ledger checks passed");

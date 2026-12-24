@@ -1,189 +1,93 @@
-import { ArrowRight, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ProgressBar } from "@/components/progress-bar";
 import { getCategories } from "@/lib/actions/category";
+import { formatMonth } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 interface List03Props {
   className?: string;
 }
 
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "NPR",
+    minimumFractionDigits: 0,
+  }).format(amount);
+
+// This month's spending per expense category, against budgets where set.
 export default async function List03({ className }: List03Props) {
   const result = await getCategories();
-  const categories = (result.success && result.data ? result.data : []).filter(
-    (c) => c.type === "expense",
-  );
+  const categories = (result.success && result.data ? result.data : [])
+    .filter((c) => c.type === "expense" && (c.monthSpent > 0 || c.budget))
+    .sort((a, b) => b.monthSpent - a.monthSpent);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "NPR",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  // Calculate total spending
-  const totalSpending = categories.reduce(
-    (sum, cat) => sum + cat.totalAmount,
-    0,
-  );
-
-  // Sort by spending
-  const sortedCategories = [...categories].sort(
-    (a, b) => b.totalAmount - a.totalAmount,
-  );
+  const spent = categories.reduce((sum, c) => sum + c.monthSpent, 0);
+  const budgeted = categories.reduce((sum, c) => sum + (c.budget ?? 0), 0);
 
   return (
-    <div className={cn("w-full", className)}>
-      <div className="space-y-4">
-        {/* Summary Card */}
-        {categories.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Total Spending */}
-            <div
-              className={cn(
-                "rounded-xl p-6",
-                "bg-white dark:bg-zinc-900/70",
-                "border border-zinc-100 dark:border-zinc-800",
-                "shadow-sm backdrop-blur-xl",
-              )}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    Total Across Categories
-                  </p>
-                  <h2 className="font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
-                    {formatCurrency(totalSpending)}
-                  </h2>
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                    {categories.length} categories
-                  </p>
-                </div>
-                <TrendingDown className="h-5 w-5 text-red-600 dark:text-red-400" />
-              </div>
-            </div>
-
-            {/* Average Spending */}
-            <div
-              className={cn(
-                "rounded-xl p-6",
-                "bg-white dark:bg-zinc-900/70",
-                "border border-zinc-100 dark:border-zinc-800",
-                "shadow-sm backdrop-blur-xl",
-              )}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    Average Per Category
-                  </p>
-                  <h2 className="font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
-                    {formatCurrency(
-                      categories.length > 0
-                        ? totalSpending / categories.length
-                        : 0,
-                    )}
-                  </h2>
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                    Across all categories
-                  </p>
-                </div>
-                <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              </div>
-            </div>
-          </div>
+    <div className={cn("w-full space-y-4", className)}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {formatMonth()}:{" "}
+          <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+            {formatCurrency(spent)}
+          </span>
+          {budgeted > 0 && ` of ${formatCurrency(budgeted)} budgeted`}
+        </p>
+        {budgeted > 0 && (
+          <ProgressBar
+            className="w-full sm:w-48"
+            value={spent}
+            max={budgeted}
+            over={spent > budgeted}
+          />
         )}
-
-        {/* Categories List */}
-        <div
-          className={cn(
-            "rounded-xl",
-            "bg-white dark:bg-zinc-900/70",
-            "border border-zinc-100 dark:border-zinc-800",
-            "shadow-sm backdrop-blur-xl",
-          )}
-        >
-          <div className="p-6">
-            <h3 className="mb-4 font-semibold text-zinc-900 dark:text-zinc-100">
-              Category Breakdown
-            </h3>
-
-            {categories.length > 0 ? (
-              <div className="space-y-3">
-                {sortedCategories.map((category, index) => {
-                  const percentage =
-                    totalSpending > 0
-                      ? (category.totalAmount / totalSpending) * 100
-                      : 0;
-                  return (
-                    <div key={category.id} className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800">
-                            <span className="font-semibold text-xs text-zinc-900 dark:text-zinc-100">
-                              {index + 1}
-                            </span>
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-sm text-zinc-900 dark:text-zinc-100">
-                              {category.name}
-                            </h4>
-                            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                              {category.transactionCount} transaction
-                              {category.transactionCount !== 1 ? "s" : ""}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
-                            {formatCurrency(category.totalAmount)}
-                          </p>
-                          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                            {percentage.toFixed(1)}%
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="py-8 text-center">
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  No categories yet. Create one to track spending.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {categories.length > 0 && (
-            <div className="border-zinc-100 border-t p-3 dark:border-zinc-800">
-              <button
-                type="button"
-                className={cn(
-                  "flex w-full items-center justify-center gap-2",
-                  "rounded-lg px-3 py-2.5",
-                  "font-medium text-xs",
-                  "text-zinc-600 dark:text-zinc-400",
-                  "hover:text-zinc-900 dark:hover:text-zinc-100",
-                  "hover:bg-zinc-100 dark:hover:bg-zinc-800/50",
-                  "transition-colors duration-200",
-                )}
-              >
-                View All Categories
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
       </div>
+
+      {categories.length > 0 ? (
+        <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+          {categories.map((c) => {
+            const over = c.budget != null && c.monthSpent > c.budget;
+            return (
+              <div key={c.id} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                    {c.name}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-zinc-600 dark:text-zinc-400",
+                      over && "font-semibold text-red-600 dark:text-red-400",
+                    )}
+                  >
+                    {formatCurrency(c.monthSpent)}
+                    {c.budget != null && ` / ${formatCurrency(c.budget)}`}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={c.monthSpent}
+                  max={c.budget ?? spent}
+                  over={over}
+                />
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="py-4 text-center text-sm text-zinc-600 dark:text-zinc-400">
+          No spending this month yet.
+        </p>
+      )}
+
+      <Link
+        href="/dashboard/categories"
+        className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 font-medium text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/50 dark:hover:text-zinc-100"
+      >
+        Set budgets
+        <ArrowRight className="h-3.5 w-3.5" />
+      </Link>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ProgressBar } from "@/components/progress-bar";
 import {
   createCategory,
   deleteCategory,
@@ -14,8 +15,11 @@ import { cn } from "@/lib/utils";
 interface Category {
   id: string;
   name: string;
+  type: string;
+  budget: number | null;
   transactionCount: number;
   totalAmount: number;
+  monthSpent: number;
 }
 
 export default function CategoriesPage() {
@@ -24,6 +28,10 @@ export default function CategoriesPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryType, setCategoryType] = useState<"expense" | "income">(
+    "expense",
+  );
+  const [budget, setBudget] = useState("");
   const [isResetting, setIsResetting] = useState(false);
 
   const loadCategories = useCallback(async () => {
@@ -45,23 +53,18 @@ export default function CategoriesPage() {
       return;
     }
 
+    const budgetValue = budget ? Number.parseFloat(budget) : null;
+
     try {
-      if (editingId) {
-        const result = await updateCategory(editingId, categoryName);
-        if (result.success) {
-          toast.success("Category updated successfully");
-        }
-      } else {
-        const result = await createCategory(categoryName);
-        if (result.success) {
-          toast.success("Category created successfully");
-        } else {
-          toast.error(result.message || "Failed to create category");
-        }
+      const result = editingId
+        ? await updateCategory(editingId, categoryName, budgetValue)
+        : await createCategory(categoryName, categoryType, budgetValue);
+      if (!result.success) {
+        toast.error(result.message || "Failed to save category");
+        return;
       }
-      setCategoryName("");
-      setEditingId(null);
-      setIsCreateModalOpen(false);
+      toast.success(editingId ? "Category updated" : "Category created");
+      closeModal();
       await loadCategories();
     } catch (error) {
       console.error("Error:", error);
@@ -71,6 +74,8 @@ export default function CategoriesPage() {
 
   const handleEdit = (category: Category) => {
     setCategoryName(category.name);
+    setCategoryType(category.type === "income" ? "income" : "expense");
+    setBudget(category.budget == null ? "" : String(category.budget));
     setEditingId(category.id);
     setIsCreateModalOpen(true);
   };
@@ -102,6 +107,8 @@ export default function CategoriesPage() {
     setIsCreateModalOpen(false);
     setEditingId(null);
     setCategoryName("");
+    setCategoryType("expense");
+    setBudget("");
   };
 
   const formatCurrency = (amount: number) => {
@@ -206,10 +213,16 @@ export default function CategoriesPage() {
                     Category Name
                   </th>
                   <th className="px-6 py-3 text-left font-semibold text-gray-900 text-sm dark:text-white">
+                    Type
+                  </th>
+                  <th className="px-6 py-3 text-left font-semibold text-gray-900 text-sm dark:text-white">
+                    This Month / Budget
+                  </th>
+                  <th className="px-6 py-3 text-left font-semibold text-gray-900 text-sm dark:text-white">
                     Transactions
                   </th>
                   <th className="px-6 py-3 text-left font-semibold text-gray-900 text-sm dark:text-white">
-                    Total Amount
+                    All Time
                   </th>
                   <th className="px-6 py-3 text-right font-semibold text-gray-900 text-sm dark:text-white">
                     Actions
@@ -226,6 +239,33 @@ export default function CategoriesPage() {
                       <span className="font-medium text-gray-900 dark:text-white">
                         {category.name}
                       </span>
+                    </td>
+                    <td className="px-6 py-3">
+                      <span className="text-gray-600 text-sm capitalize dark:text-gray-400">
+                        {category.type}
+                      </span>
+                    </td>
+                    <td className="min-w-48 px-6 py-3">
+                      <span
+                        className={cn(
+                          "text-gray-900 text-sm dark:text-white",
+                          category.budget != null &&
+                            category.monthSpent > category.budget &&
+                            "font-semibold text-red-600 dark:text-red-400",
+                        )}
+                      >
+                        {formatCurrency(category.monthSpent)}
+                        {category.budget != null &&
+                          ` / ${formatCurrency(category.budget)}`}
+                      </span>
+                      {category.budget != null && (
+                        <ProgressBar
+                          className="mt-1"
+                          value={category.monthSpent}
+                          max={category.budget}
+                          over={category.monthSpent > category.budget}
+                        />
+                      )}
                     </td>
                     <td className="px-6 py-3">
                       <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-3 py-1 font-medium text-blue-700 text-sm dark:bg-blue-900/30 dark:text-blue-300">
@@ -297,6 +337,55 @@ export default function CategoriesPage() {
                   )}
                 />
               </div>
+
+              {!editingId && (
+                <div>
+                  <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                    Type
+                  </label>
+                  <select
+                    value={categoryType}
+                    onChange={(e) =>
+                      setCategoryType(e.target.value as "expense" | "income")
+                    }
+                    className={cn(
+                      "w-full rounded-lg border border-gray-300 dark:border-gray-700",
+                      "bg-white dark:bg-gray-900",
+                      "px-3 py-2",
+                      "text-gray-900 dark:text-white",
+                      "focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    )}
+                  >
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+              )}
+
+              {categoryType === "expense" && (
+                <div>
+                  <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                    Monthly Budget (optional)
+                  </label>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    placeholder="Leave empty for no limit"
+                    className={cn(
+                      "w-full rounded-lg border border-gray-300 dark:border-gray-700",
+                      "bg-white dark:bg-gray-900",
+                      "px-3 py-2",
+                      "text-gray-900 dark:text-white",
+                      "placeholder-gray-500 dark:placeholder-gray-400",
+                      "focus:outline-none focus:ring-2 focus:ring-blue-500",
+                    )}
+                  />
+                </div>
+              )}
 
               <div className="flex gap-3 pt-4">
                 <button

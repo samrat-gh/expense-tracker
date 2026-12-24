@@ -116,6 +116,12 @@ export default function TransactionsPage() {
     return () => clearTimeout(timer);
   }, [loadData]);
 
+  // ?account=<id> from the accounts page "View history" link.
+  useEffect(() => {
+    const account = new URLSearchParams(window.location.search).get("account");
+    if (account) setFilters((prev) => ({ ...prev, accountId: account }));
+  }, []);
+
   useEffect(() => {
     Promise.all([getAccounts(), getCategories()]).then(([acc, cat]) => {
       if (acc.success && acc.data) setAccounts(acc.data);

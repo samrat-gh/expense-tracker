@@ -1,7 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
-import { fromPaisa } from "@/lib/currency";
+import { fromPaisa, toOptionalPaisa } from "@/lib/currency";
 import { accountBalance } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 
@@ -35,6 +35,7 @@ export async function getAccounts() {
         name: account.name,
         type: account.type,
         balance: fromPaisa(balance),
+        target: account.target == null ? null : fromPaisa(account.target),
         isDefault: account.isDefault,
         createdAt: account.createdAt,
       };
@@ -54,7 +55,11 @@ export async function getAccounts() {
   }
 }
 
-export async function createAccount(name: string, type: string) {
+export async function createAccount(
+  name: string,
+  type: string,
+  target?: number | null,
+) {
   try {
     const session = await getSession();
 
@@ -72,11 +77,17 @@ export async function createAccount(name: string, type: string) {
       };
     }
 
+    const targetPaisa = toOptionalPaisa(target);
+    if (targetPaisa === undefined) {
+      return { success: false, message: "Invalid goal amount" };
+    }
+
     const account = await prisma.userAccount.create({
       data: {
         userId: session.user.id,
         name,
         type,
+        target: targetPaisa,
       },
     });
 
@@ -98,6 +109,7 @@ export async function updateAccount(
   accountId: string,
   name: string,
   type: string,
+  target?: number | null,
 ) {
   try {
     const session = await getSession();
@@ -107,6 +119,11 @@ export async function updateAccount(
         success: false,
         message: "Unauthorized",
       };
+    }
+
+    const targetPaisa = toOptionalPaisa(target);
+    if (targetPaisa === undefined) {
+      return { success: false, message: "Invalid goal amount" };
     }
 
     const account = await prisma.userAccount.findFirst({
@@ -125,7 +142,7 @@ export async function updateAccount(
 
     const updated = await prisma.userAccount.update({
       where: { id: accountId },
-      data: { name, type },
+      data: { name, type, target: targetPaisa },
     });
 
     return {
