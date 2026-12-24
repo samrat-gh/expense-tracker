@@ -19,6 +19,7 @@ export async function GET() {
       select: {
         id: true,
         name: true,
+        type: true,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -33,6 +34,7 @@ export async function GET() {
           select: {
             id: true,
             name: true,
+            type: true,
           },
           orderBy: { createdAt: "desc" },
         });

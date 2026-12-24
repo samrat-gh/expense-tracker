@@ -1,4 +1,4 @@
-import { Calendar, CreditCard, Wallet } from "lucide-react";
+import { CreditCard, PieChart, Wallet } from "lucide-react";
 import AddTransactionButton from "@/components/add-transaction-button";
 import List01 from "./components/list-01";
 import List02 from "./components/list-02";
@@ -32,8 +32,8 @@ export default function Dashboard() {
 
         <div className="flex flex-col items-start justify-start rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]">
           <h2 className="mb-4 flex items-center gap-2 text-left font-bold text-gray-900 text-lg dark:text-white">
-            <Calendar className="h-3.5 w-3.5 text-zinc-900 dark:text-zinc-50" />
-            Upcoming Events
+            <PieChart className="h-3.5 w-3.5 text-zinc-900 dark:text-zinc-50" />
+            Spending by Category
           </h2>
           <List03 />
         </div>

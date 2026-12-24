@@ -33,6 +33,7 @@ export async function getCategories() {
     const categoriesWithStats = categories.map((category) => ({
       id: category.id,
       name: category.name,
+      type: category.type,
       transactionCount: category.transactions.length,
       totalAmount: fromPaisa(
         category.transactions.reduce((sum, tx) => sum + tx.amount, 0),

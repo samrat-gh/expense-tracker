@@ -1,5 +1,6 @@
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   CreditCard,
@@ -18,6 +19,7 @@ interface Transaction {
   remarks?: string | null;
   category?: { name: string } | null;
   account?: { name: string } | null;
+  toAccount?: { name: string } | null;
 }
 
 interface List02Props {
@@ -97,7 +99,9 @@ export default async function List02({ className }: List02Props) {
                   <div className="flex min-w-0 flex-1 items-center justify-between">
                     <div className="space-y-0.5">
                       <h3 className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
-                        {transaction.category?.name || "Uncategorized"}
+                        {transaction.type === "Transfer"
+                          ? `${transaction.account?.name} → ${transaction.toAccount?.name}`
+                          : transaction.category?.name || "Uncategorized"}
                       </h3>
                       <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
                         {transaction.remarks || transaction.account?.name}
@@ -108,18 +112,26 @@ export default async function List02({ className }: List02Props) {
                       <span
                         className={cn(
                           "font-medium text-xs",
-                          transaction.type === "Credit"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-red-600 dark:text-red-400",
+                          transaction.type === "Credit" &&
+                            "text-emerald-600 dark:text-emerald-400",
+                          transaction.type === "Debit" &&
+                            "text-red-600 dark:text-red-400",
+                          transaction.type === "Transfer" &&
+                            "text-zinc-900 dark:text-zinc-100",
                         )}
                       >
-                        {transaction.type === "Credit" ? "+" : "-"}
+                        {transaction.type === "Credit" && "+"}
+                        {transaction.type === "Debit" && "-"}
                         {formatCurrency(transaction.amount)}
                       </span>
-                      {transaction.type === "Credit" ? (
+                      {transaction.type === "Credit" && (
                         <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
+                      )}
+                      {transaction.type === "Debit" && (
                         <ArrowUpRight className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                      )}
+                      {transaction.type === "Transfer" && (
+                        <ArrowLeftRight className="h-3.5 w-3.5 text-zinc-500" />
                       )}
                     </div>
                   </div>

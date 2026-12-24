@@ -42,11 +42,15 @@ The real schema is simpler than the `prisma/README.md` describes (that doc refle
 |---|---|
 | `User` | Auth user; has default currency `NRS` |
 | `Session` / `Account` / `Verification` | Better Auth internals — don't touch |
-| `UserAccount` | Financial accounts (savings, investment, etc.) with `isDefault` flag |
+| `UserAccount` | Where money lives: `type` is `cash`, `bank`, `wallet` (eSewa/Khalti), `savings`, or `investment`; `isDefault` flag |
 | `Category` | Transaction categories (expense/income) per user |
-| `Transaction` | `amount` (Int, stored in **paisa** = rupees × 100), `type` (Credit/Debit), `method` (Cash/Online), `isOneOff` (excludes from regular-spend analysis) |
+| `Transaction` | `amount` (Int, stored in **paisa** = rupees × 100), `type` (Credit/Debit/Transfer), `isOneOff` (excludes from regular-spend analysis). Transfer rows have `toAccountId` and no `categoryId` |
 
-Account balance is computed at query time by summing Credit minus Debit transactions — there is no stored balance field.
+Account balance is computed at query time (`accountBalance` in `lib/ledger.ts`): Credit adds, Debit and outgoing Transfer subtract, incoming Transfer adds — there is no stored balance field. Transfers are never income or expense; investing is a Transfer to an `investment` account.
+
+Dates: calendar logic (today, month ranges, display) uses Asia/Kathmandu via `lib/date.ts`. Form dates are `YYYY-MM-DD` strings stored as midnight Nepal time. AD only.
+
+`node scripts/check-ledger.mjs` runs assertions on the ledger and date math.
 
 MongoDB's Prisma connector has no `Decimal` type, so `amount` stays `Int` and stores paisa instead of rupees to support fractional rupees. Convert with `toPaisa`/`fromPaisa` from `lib/currency.ts`. Server actions convert at the boundary — `createTransaction` takes/returns rupees, only the raw Prisma write/read is paisa. Never expose paisa values to `app/`.
 

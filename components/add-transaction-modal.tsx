@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type React from "react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
@@ -13,49 +14,91 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createTransaction } from "@/lib/actions/transaction";
+import {
+  createTransaction,
+  type TransactionInput,
+  updateTransaction,
+} from "@/lib/actions/transaction";
+import { toDateInput } from "@/lib/date";
+import type { TransactionType } from "@/lib/ledger";
+import { cn } from "@/lib/utils";
 
-interface BankAccount {
+interface Option {
   id: string;
   name: string;
+  type: string;
 }
 
-interface Category {
+export interface EditableTransaction {
   id: string;
-  name: string;
+  accountId: string;
+  toAccountId?: string | null;
+  categoryId?: string | null;
+  amount: number;
+  type: string;
+  remarks?: string | null;
+  isOneOff?: boolean;
+  date: Date | string;
 }
 
 interface AddTransactionModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  transaction?: EditableTransaction; // edit mode when set
+  onSaved?: () => void;
 }
+
+const TYPES: { value: TransactionType; label: string }[] = [
+  { value: "Debit", label: "Expense" },
+  { value: "Credit", label: "Income" },
+  { value: "Transfer", label: "Transfer" },
+];
+
+const fieldClass =
+  "w-full rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
+
+const emptyForm = () => ({
+  accountId: "",
+  toAccountId: "",
+  categoryId: "",
+  amount: "",
+  type: "Debit" as TransactionType,
+  remarks: "",
+  isOneOff: false,
+  date: toDateInput(),
+});
+
+const formFrom = (t: EditableTransaction) => ({
+  accountId: t.accountId,
+  toAccountId: t.toAccountId ?? "",
+  categoryId: t.categoryId ?? "",
+  amount: String(t.amount),
+  type: t.type as TransactionType,
+  remarks: t.remarks ?? "",
+  isOneOff: Boolean(t.isOneOff),
+  date: toDateInput(t.date),
+});
 
 export default function AddTransactionModal({
   isOpen,
   onOpenChange,
+  transaction,
+  onSaved,
 }: AddTransactionModalProps) {
+  const router = useRouter();
   const amountId = useId();
   const accountId = useId();
+  const toAccountId = useId();
   const categoryId = useId();
-  const typeId = useId();
-  const methodId = useId();
+  const dateId = useId();
   const remarksId = useId();
 
-  const [accounts, setAccounts] = useState<BankAccount[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [accounts, setAccounts] = useState<Option[]>([]);
+  const [categories, setCategories] = useState<Option[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
+  const [formData, setFormData] = useState(emptyForm);
 
-  const [formData, setFormData] = useState({
-    accountId: "",
-    categoryId: "",
-    amount: "",
-    type: "Debit",
-    method: "Online",
-    remarks: "",
-  });
-
-  // Fetch accounts and categories when modal opens
   const fetchData = useCallback(async () => {
     setFetching(true);
     try {
@@ -63,18 +106,19 @@ export default function AddTransactionModal({
         fetch("/api/user/accounts"),
         fetch("/api/user/categories"),
       ]);
-
-      if (accountsRes.ok) {
-        const data = await accountsRes.json();
-        console.log("Fetched accounts:", data);
-        setAccounts(data.data || []);
-      }
-
+      const accountList: Option[] = accountsRes.ok
+        ? ((await accountsRes.json()).data ?? [])
+        : [];
+      setAccounts(accountList);
       if (categoriesRes.ok) {
-        const data = await categoriesRes.json();
-        console.log("Fetched categories:", data);
-        setCategories(data.data || []);
+        setCategories((await categoriesRes.json()).data ?? []);
       }
+      // Default account is sorted first; preselect it for fast entry.
+      setFormData((prev) =>
+        prev.accountId || !accountList[0]
+          ? prev
+          : { ...prev, accountId: accountList[0].id },
+      );
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -83,77 +127,82 @@ export default function AddTransactionModal({
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchData();
-    }
-  }, [isOpen, fetchData]);
+    if (!isOpen) return;
+    setFormData(transaction ? formFrom(transaction) : emptyForm());
+    fetchData();
+  }, [isOpen, transaction, fetchData]);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "amount" ? (value ? parseFloat(value) : "") : value,
-    }));
-  };
+  const set = (patch: Partial<ReturnType<typeof emptyForm>>) =>
+    setFormData((prev) => ({ ...prev, ...patch }));
 
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+  const isTransfer = formData.type === "Transfer";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.accountId || !formData.categoryId || !formData.amount) {
+    const amount = Number.parseFloat(formData.amount);
+    if (!formData.accountId || !(amount > 0)) {
       toast.warning("Please fill in all required fields");
       return;
     }
+    if (isTransfer ? !formData.toAccountId : !formData.categoryId) {
+      toast.warning(
+        isTransfer ? "Pick the account to move money to" : "Pick a category",
+      );
+      return;
+    }
+
+    const input: TransactionInput = {
+      accountId: formData.accountId,
+      toAccountId: isTransfer ? formData.toAccountId : undefined,
+      categoryId: isTransfer ? undefined : formData.categoryId,
+      amount,
+      type: formData.type,
+      remarks: formData.remarks || undefined,
+      isOneOff: formData.isOneOff,
+      date: formData.date,
+    };
 
     setLoading(true);
     try {
-      const result = await createTransaction(
-        formData.accountId,
-        formData.categoryId,
-        typeof formData.amount === "string"
-          ? parseFloat(formData.amount)
-          : formData.amount,
-        formData.type as "Credit" | "Debit",
-        formData.method as "Cash" | "Online",
-        formData.remarks || undefined,
-      );
+      const result = transaction
+        ? await updateTransaction(transaction.id, input)
+        : await createTransaction(input);
 
       if (result.success) {
-        // Reset form and close modal
-        setFormData({
-          accountId: "",
-          categoryId: "",
-          amount: "",
-          type: "Debit",
-          method: "Online",
-          remarks: "",
-        });
+        toast.success(
+          transaction ? "Transaction updated" : "Transaction added",
+        );
         onOpenChange(false);
-        // Optionally show success message
-        toast.success("Transaction added successfully!");
+        onSaved?.();
+        router.refresh();
       } else {
-        toast.error(result.message || "Failed to create transaction");
+        toast.error(result.message || "Failed to save transaction");
       }
     } catch (error) {
-      console.error("Error creating transaction:", error);
-      toast.error("An error occurred while creating the transaction");
+      console.error("Error saving transaction:", error);
+      toast.error("An error occurred while saving the transaction");
     } finally {
       setLoading(false);
     }
   };
+
+  const accountOptions = (exclude?: string) =>
+    accounts
+      .filter((acc) => acc.id !== exclude)
+      .map((acc) => (
+        <option key={acc.id} value={acc.id}>
+          {acc.name}
+        </option>
+      ));
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="w-full max-w-sm bg-neutral-800">
         <DialogHeader>
-          <DialogTitle>Add Transaction</DialogTitle>
+          <DialogTitle>
+            {transaction ? "Edit Transaction" : "Add Transaction"}
+          </DialogTitle>
         </DialogHeader>
 
         {fetching ? (
@@ -162,92 +211,123 @@ export default function AddTransactionModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Type */}
+            <div className="grid grid-cols-3 gap-1 rounded-md border border-input p-1">
+              {TYPES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => set({ type: t.value })}
+                  className={cn(
+                    "rounded px-2 py-1.5 text-sm transition-colors",
+                    formData.type === t.value
+                      ? "bg-purple-600 text-white"
+                      : "hover:bg-neutral-700",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
             {/* Amount */}
             <div className="space-y-2">
               <Label htmlFor={amountId}>Amount</Label>
               <Input
                 id={amountId}
-                name="amount"
                 type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
                 placeholder="0.00"
                 value={formData.amount}
-                onChange={handleInputChange}
+                onChange={(e) => set({ amount: e.target.value })}
+                autoFocus
                 required
               />
             </div>
 
-            {/* Account */}
-            <div className="space-y-2">
-              <label htmlFor={accountId}>Account</label>
-              <select
-                id={accountId}
-                name="accountId"
-                value={formData.accountId}
-                onChange={(e) =>
-                  handleSelectChange("accountId", e.target.value)
-                }
-                className="w-full rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                required>
-                <option value="" disabled>
-                  Select account
-                </option>
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name}
+            {/* Account(s) */}
+            <div className={cn(isTransfer && "grid grid-cols-2 gap-2")}>
+              <div className="space-y-2">
+                <label htmlFor={accountId}>
+                  {isTransfer ? "From" : "Account"}
+                </label>
+                <select
+                  id={accountId}
+                  value={formData.accountId}
+                  onChange={(e) => set({ accountId: e.target.value })}
+                  className={fieldClass}
+                  required
+                >
+                  <option value="" disabled>
+                    Select account
                   </option>
-                ))}
-              </select>
+                  {accountOptions()}
+                </select>
+              </div>
+              {isTransfer && (
+                <div className="space-y-2">
+                  <label htmlFor={toAccountId}>To</label>
+                  <select
+                    id={toAccountId}
+                    value={formData.toAccountId}
+                    onChange={(e) => set({ toAccountId: e.target.value })}
+                    className={fieldClass}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select account
+                    </option>
+                    {accountOptions(formData.accountId)}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Category */}
-            <div className="space-y-2">
-              <label htmlFor={categoryId}>Category</label>
-              <select
-                id={categoryId}
-                name="categoryId"
-                value={formData.categoryId}
-                onChange={(e) =>
-                  handleSelectChange("categoryId", e.target.value)
-                }
-                className="w-full rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                required>
-                <option value="" disabled>
-                  Select category
-                </option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
+            {!isTransfer && (
+              <div className="space-y-2">
+                <label htmlFor={categoryId}>Category</label>
+                <select
+                  id={categoryId}
+                  value={formData.categoryId}
+                  onChange={(e) => set({ categoryId: e.target.value })}
+                  className={fieldClass}
+                  required
+                >
+                  <option value="" disabled>
+                    Select category
                   </option>
-                ))}
-              </select>
-            </div>
+                  {["expense", "income"].map((group) => (
+                    <optgroup
+                      key={group}
+                      label={group === "expense" ? "Expense" : "Income"}
+                    >
+                      {categories
+                        .filter((c) => c.type === group)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+            )}
 
-            {/* Type */}
+            {/* Date */}
             <div className="space-y-2">
-              <label htmlFor={typeId}>Type</label>
-              <select
-                id={typeId}
-                name="type"
-                value={formData.type}
-                onChange={(e) => handleSelectChange("type", e.target.value)}
-                className="w-full rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                <option value="Credit">Credit (Income)</option>
-                <option value="Debit">Debit (Expense)</option>
-              </select>
-            </div>
-
-            {/* Method */}
-            <div className="space-y-2">
-              <label htmlFor={methodId}>Method</label>
-              <select
-                id={methodId}
-                name="method"
-                value={formData.method}
-                onChange={(e) => handleSelectChange("method", e.target.value)}
-                className="w-full rounded-md border border-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring">
-                <option value="Online">Online</option>
-                <option value="Cash">Cash</option>
-              </select>
+              <Label htmlFor={dateId}>Date</Label>
+              <Input
+                id={dateId}
+                type="date"
+                value={formData.date}
+                max={toDateInput()}
+                onChange={(e) => set({ date: e.target.value })}
+                required
+              />
             </div>
 
             {/* Remarks */}
@@ -255,14 +335,25 @@ export default function AddTransactionModal({
               <Label htmlFor={remarksId}>Remarks (Optional)</Label>
               <textarea
                 id={remarksId}
-                name="remarks"
                 placeholder="Add notes..."
                 value={formData.remarks}
-                onChange={handleInputChange}
-                className="w-full rounded-md border border-input px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                rows={3}
+                onChange={(e) => set({ remarks: e.target.value })}
+                className={cn(fieldClass, "placeholder:text-muted-foreground")}
+                rows={2}
               />
             </div>
+
+            {/* One-off */}
+            {formData.type === "Debit" && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={formData.isOneOff}
+                  onChange={(e) => set({ isOneOff: e.target.checked })}
+                />
+                One-time / occasion spend
+              </label>
+            )}
 
             {/* Action Buttons */}
             <div className="flex gap-3 pt-2">
@@ -271,14 +362,16 @@ export default function AddTransactionModal({
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 disabled={loading}
-                className="flex-1">
+                className="flex-1"
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="flex-1 cursor-pointer bg-purple-600 hover:bg-purple-700">
-                {loading ? "Adding..." : "Add Transaction"}
+                className="flex-1 cursor-pointer bg-purple-600 hover:bg-purple-700"
+              >
+                {loading ? "Saving..." : transaction ? "Save" : "Add"}
               </Button>
             </div>
           </form>

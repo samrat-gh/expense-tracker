@@ -2,6 +2,9 @@ import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
+  Banknote,
+  Landmark,
+  type LucideIcon,
   Plus,
   QrCode,
   SendHorizontal,
@@ -9,6 +12,32 @@ import {
 } from "lucide-react";
 import { getAccounts } from "@/lib/actions/account";
 import { cn } from "@/lib/utils";
+
+const ACCOUNT_ICONS: Record<string, { Icon: LucideIcon; color: string }> = {
+  cash: {
+    Icon: Banknote,
+    color:
+      "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
+  },
+  bank: {
+    Icon: Landmark,
+    color: "bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400",
+  },
+  wallet: {
+    Icon: QrCode,
+    color: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400",
+  },
+  savings: {
+    Icon: Wallet,
+    color:
+      "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
+  },
+  investment: {
+    Icon: ArrowUpRight,
+    color:
+      "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400",
+  },
+};
 
 interface List01Props {
   className?: string;
@@ -80,26 +109,15 @@ export default async function List01({ className }: List01Props) {
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <div
-                    className={cn("rounded-lg p-1.5", {
-                      "bg-emerald-100 dark:bg-emerald-900/30":
-                        account.type === "savings",
-                      "bg-blue-100 dark:bg-blue-900/30":
-                        account.type === "investment",
-                      "bg-purple-100 dark:bg-purple-900/30":
-                        account.type === "investment",
-                    })}
-                  >
-                    {account.type === "savings" && (
-                      <Wallet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
-                    {account.type === "investment" && (
-                      <ArrowUpRight className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-                    )}
-                    {!["savings", "investment"].includes(account.type) && (
-                      <QrCode className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-                    )}
-                  </div>
+                  {(() => {
+                    const { Icon, color } =
+                      ACCOUNT_ICONS[account.type] ?? ACCOUNT_ICONS.wallet;
+                    return (
+                      <div className={cn("rounded-lg p-1.5", color)}>
+                        <Icon className="h-3.5 w-3.5" />
+                      </div>
+                    );
+                  })()}
                   <div>
                     <h3 className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
                       {account.name}

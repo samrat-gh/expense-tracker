@@ -5,6 +5,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getTransactionSummary } from "@/lib/actions/transaction";
+import { formatMonth } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 const formatCurrency = (amount: number) =>
@@ -18,8 +19,8 @@ export default async function AnalyticsPage() {
   const result = await getTransactionSummary();
   const summary = result.success && result.data ? result.data : null;
 
-  const totalSpending =
-    summary?.topCategories.reduce((s, c) => s + c.amount, 0) ?? 0;
+  // Percent of all spending, not just the top 5 shown.
+  const totalSpending = summary?.totalDebit ?? 0;
 
   return (
     <div className="space-y-6">
@@ -28,7 +29,7 @@ export default async function AnalyticsPage() {
           Analytics
         </h1>
         <p className="mt-2 text-gray-600 dark:text-gray-400">
-          Overview of your income and expenses
+          {formatMonth()} — income and expenses, transfers excluded
         </p>
       </div>
 
@@ -67,6 +68,11 @@ export default async function AnalyticsPage() {
               <h2 className="mt-1 font-bold text-2xl text-red-600 dark:text-red-400">
                 {formatCurrency(summary?.totalDebit ?? 0)}
               </h2>
+              {(summary?.oneOffDebit ?? 0) > 0 && (
+                <p className="mt-1 text-gray-500 text-xs dark:text-gray-400">
+                  incl. {formatCurrency(summary?.oneOffDebit ?? 0)} one-time
+                </p>
+              )}
             </div>
             <div className="rounded-lg bg-red-100 p-2 dark:bg-red-900/30">
               <ArrowUpRight className="h-5 w-5 text-red-600 dark:text-red-400" />

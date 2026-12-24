@@ -8,7 +8,9 @@ interface List03Props {
 
 export default async function List03({ className }: List03Props) {
   const result = await getCategories();
-  const categories = result.success && result.data ? result.data : [];
+  const categories = (result.success && result.data ? result.data : []).filter(
+    (c) => c.type === "expense",
+  );
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {

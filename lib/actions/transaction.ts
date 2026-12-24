@@ -2,69 +2,89 @@
 
 import { getSession } from "@/lib/auth-server";
 import { fromPaisa, toPaisa } from "@/lib/currency";
+import { fromDateInput, monthRange } from "@/lib/date";
+import { summarize, type TransactionType } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 
-export async function createTransaction(
-  accountId: string,
-  categoryId: string,
-  amount: number,
-  type: "Credit" | "Debit",
-  method: "Cash" | "Online",
-  remarks?: string,
-  isOneOff = false,
-) {
+export interface TransactionInput {
+  accountId: string;
+  toAccountId?: string; // Transfer only
+  categoryId?: string; // required unless Transfer
+  amount: number; // rupees
+  type: TransactionType;
+  remarks?: string;
+  isOneOff?: boolean;
+  date?: string; // "YYYY-MM-DD", Nepal time; defaults to now
+}
+
+const include = { account: true, toAccount: true, category: true } as const;
+
+// Validates input against the user's own accounts/categories and returns the
+// Prisma data to write, or an error message.
+async function toTransactionData(userId: string, input: TransactionInput) {
+  const { accountId, toAccountId, categoryId, amount, type } = input;
+
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+    return { error: "Invalid amount" };
+  }
+  if (!["Credit", "Debit", "Transfer"].includes(type)) {
+    return { error: "Invalid type" };
+  }
+
+  let date: Date | undefined;
+  if (input.date) {
+    const parsed = fromDateInput(input.date);
+    if (!parsed) return { error: "Invalid date" };
+    date = parsed;
+  }
+
+  const isTransfer = type === "Transfer";
+  if (isTransfer && (!toAccountId || toAccountId === accountId)) {
+    return { error: "Pick two different accounts for a transfer" };
+  }
+  if (!isTransfer && !categoryId) {
+    return { error: "Category is required" };
+  }
+
+  const accountIds = isTransfer
+    ? [accountId, toAccountId as string]
+    : [accountId];
+  const [accountCount, category] = await Promise.all([
+    prisma.userAccount.count({ where: { id: { in: accountIds }, userId } }),
+    isTransfer
+      ? null
+      : prisma.category.findFirst({ where: { id: categoryId, userId } }),
+  ]);
+
+  if (accountCount !== accountIds.length) return { error: "Account not found" };
+  if (!isTransfer && !category) return { error: "Category not found" };
+
+  return {
+    data: {
+      accountId,
+      toAccountId: isTransfer ? (toAccountId as string) : null,
+      categoryId: isTransfer ? null : (categoryId as string),
+      amount: toPaisa(amount),
+      type,
+      remarks: input.remarks || null,
+      // Only spends can be one-off spends.
+      isOneOff: type === "Debit" && Boolean(input.isOneOff),
+      ...(date && { date }),
+    },
+  };
+}
+
+export async function createTransaction(input: TransactionInput) {
   try {
     const session = await getSession();
+    if (!session) return { success: false, message: "Unauthorized" };
 
-    if (!session) {
-      return {
-        success: false,
-        message: "Unauthorized",
-      };
-    }
-
-    if (typeof amount !== "number" || amount <= 0) {
-      return {
-        success: false,
-        message: "Invalid amount",
-      };
-    }
-
-    const userId = session.user.id;
-
-    // Verify account and category belong to user
-    const [account, category] = await Promise.all([
-      prisma.userAccount.findFirst({
-        where: { id: accountId, userId },
-      }),
-      prisma.category.findFirst({
-        where: { id: categoryId, userId },
-      }),
-    ]);
-
-    if (!account || !category) {
-      console.log(account, category);
-      return {
-        success: false,
-        message: "Account or category not found",
-      };
-    }
+    const result = await toTransactionData(session.user.id, input);
+    if ("error" in result) return { success: false, message: result.error };
 
     const transaction = await prisma.transaction.create({
-      data: {
-        userId,
-        accountId,
-        categoryId,
-        amount: toPaisa(amount),
-        type,
-        method,
-        remarks,
-        isOneOff,
-      },
-      include: {
-        account: true,
-        category: true,
-      },
+      data: { ...result.data, userId: session.user.id },
+      include,
     });
 
     return {
@@ -74,6 +94,42 @@ export async function createTransaction(
     };
   } catch (err) {
     console.error("Error creating transaction:", err);
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : "Something went wrong!",
+    };
+  }
+}
+
+export async function updateTransaction(
+  transactionId: string,
+  input: TransactionInput,
+) {
+  try {
+    const session = await getSession();
+    if (!session) return { success: false, message: "Unauthorized" };
+
+    const existing = await prisma.transaction.findFirst({
+      where: { id: transactionId, userId: session.user.id },
+    });
+    if (!existing) return { success: false, message: "Transaction not found" };
+
+    const result = await toTransactionData(session.user.id, input);
+    if ("error" in result) return { success: false, message: result.error };
+
+    const transaction = await prisma.transaction.update({
+      where: { id: transactionId },
+      data: result.data,
+      include,
+    });
+
+    return {
+      success: true,
+      message: "Transaction updated successfully",
+      data: { ...transaction, amount: fromPaisa(transaction.amount) },
+    };
+  } catch (err) {
+    console.error("Error updating transaction:", err);
     return {
       success: false,
       message: err instanceof Error ? err.message : "Something went wrong!",
@@ -95,13 +151,11 @@ export async function getTransactions(limit = 10, offset = 0) {
 
     const transactions = await prisma.transaction.findMany({
       where: { userId: session.user.id },
-      orderBy: { date: "desc" },
+      // Backdated entries share a midnight timestamp; newest-entered first.
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       take: limit,
       skip: offset,
-      include: {
-        account: true,
-        category: true,
-      },
+      include,
     });
 
     const total = await prisma.transaction.count({
@@ -130,6 +184,7 @@ export async function getTransactions(limit = 10, offset = 0) {
   }
 }
 
+// Current month (Nepal time) income/expense, transfers excluded.
 export async function getTransactionSummary() {
   try {
     const session = await getSession();
@@ -137,51 +192,26 @@ export async function getTransactionSummary() {
       return { success: false, data: null, message: "Unauthorized" };
     }
 
+    const { start, end } = monthRange();
     const transactions = await prisma.transaction.findMany({
-      where: { userId: session.user.id },
+      where: { userId: session.user.id, date: { gte: start, lt: end } },
       include: { category: true },
     });
 
-    const totalCredit = transactions
-      .filter((t) => t.type === "Credit")
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    const totalDebit = transactions
-      .filter((t) => t.type === "Debit")
-      .reduce((sum, t) => sum + t.amount, 0);
-
-    const categoryMap = new Map<
-      string,
-      { name: string; amount: number; count: number }
-    >();
-    for (const t of transactions) {
-      const key = t.categoryId;
-      const existing = categoryMap.get(key);
-      if (existing) {
-        existing.amount += t.amount;
-        existing.count += 1;
-      } else {
-        categoryMap.set(key, {
-          name: t.category?.name ?? "Uncategorized",
-          amount: t.amount,
-          count: 1,
-        });
-      }
-    }
-
-    const topCategories = Array.from(categoryMap.values())
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5)
-      .map((c) => ({ ...c, amount: fromPaisa(c.amount) }));
+    const s = summarize(transactions);
 
     return {
       success: true,
       data: {
-        totalCredit: fromPaisa(totalCredit),
-        totalDebit: fromPaisa(totalDebit),
-        net: fromPaisa(totalCredit - totalDebit),
+        totalCredit: fromPaisa(s.income),
+        totalDebit: fromPaisa(s.expense),
+        oneOffDebit: fromPaisa(s.oneOffExpense),
+        net: fromPaisa(s.net),
         transactionCount: transactions.length,
-        topCategories,
+        topCategories: s.topCategories.map((c) => ({
+          ...c,
+          amount: fromPaisa(c.amount),
+        })),
       },
     };
   } catch (err) {

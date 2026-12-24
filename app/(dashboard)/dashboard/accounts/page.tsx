@@ -11,6 +11,14 @@ import {
 } from "@/lib/actions/account";
 import { cn } from "@/lib/utils";
 
+const ACCOUNT_TYPES = [
+  { value: "cash", label: "Cash in hand" },
+  { value: "bank", label: "Bank" },
+  { value: "wallet", label: "Wallet (eSewa, Khalti)" },
+  { value: "savings", label: "Savings" },
+  { value: "investment", label: "Investment" },
+];
+
 interface Account {
   id: string;
   name: string;
@@ -23,7 +31,7 @@ export default function AccountsPage() {
   const [loading, setLoading] = useState(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: "", type: "savings" });
+  const [formData, setFormData] = useState({ name: "", type: "cash" });
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -60,7 +68,7 @@ export default function AccountsPage() {
           toast.success("Account created successfully");
         }
       }
-      setFormData({ name: "", type: "savings" });
+      setFormData({ name: "", type: "cash" });
       setEditingId(null);
       setIsCreateModalOpen(false);
       await loadAccounts();
@@ -98,7 +106,7 @@ export default function AccountsPage() {
   const closeModal = () => {
     setIsCreateModalOpen(false);
     setEditingId(null);
-    setFormData({ name: "", type: "savings" });
+    setFormData({ name: "", type: "cash" });
   };
 
   const formatCurrency = (amount: number) => {
@@ -160,7 +168,8 @@ export default function AccountsPage() {
                     {account.name}
                   </h3>
                   <p className="mt-1 text-gray-600 text-sm dark:text-gray-400">
-                    {account.type}
+                    {ACCOUNT_TYPES.find((t) => t.value === account.type)
+                      ?.label ?? account.type}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -246,10 +255,11 @@ export default function AccountsPage() {
                     "focus:outline-none focus:ring-2 focus:ring-blue-500",
                   )}
                 >
-                  <option value="savings">Savings</option>
-                  <option value="investment">Investment</option>
-                  <option value="checking">Checking</option>
-                  <option value="other">Other</option>
+                  {ACCOUNT_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 

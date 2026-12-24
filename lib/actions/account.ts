@@ -2,6 +2,7 @@
 
 import { getSession } from "@/lib/auth-server";
 import { fromPaisa } from "@/lib/currency";
+import { accountBalance } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 
 export async function getAccounts() {
@@ -19,24 +20,15 @@ export async function getAccounts() {
     const accounts = await prisma.userAccount.findMany({
       where: { userId: session.user.id },
       include: {
-        transactions: {
-          select: {
-            amount: true,
-            type: true,
-          },
-        },
+        transactions: { select: { amount: true, type: true } },
+        transfersIn: { select: { amount: true, type: true } },
       },
       orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
     });
 
     // Calculate balance for each account
     const accountsWithBalance = accounts.map((account) => {
-      const balance = account.transactions.reduce(
-        (sum: number, tx: { type: string; amount: number }) => {
-          return tx.type === "Credit" ? sum + tx.amount : sum - tx.amount;
-        },
-        0,
-      );
+      const balance = accountBalance(account.transactions, account.transfersIn);
 
       return {
         id: account.id,
@@ -57,68 +49,6 @@ export async function getAccounts() {
     return {
       success: false,
       message: "Failed to fetch accounts",
-      data: null,
-    };
-  }
-}
-
-export async function getDefaultAccount() {
-  try {
-    const session = await getSession();
-
-    if (!session) {
-      return {
-        success: false,
-        message: "Unauthorized",
-        data: null,
-      };
-    }
-
-    const defaultAccount = await prisma.userAccount.findFirst({
-      where: {
-        userId: session.user.id,
-        isDefault: true,
-      },
-      include: {
-        transactions: {
-          select: {
-            amount: true,
-            type: true,
-          },
-        },
-      },
-    });
-
-    if (!defaultAccount) {
-      return {
-        success: false,
-        message: "No default account found",
-        data: null,
-      };
-    }
-
-    const balance = defaultAccount.transactions.reduce(
-      (sum: number, tx: { type: string; amount: number }) => {
-        return tx.type === "Credit" ? sum + tx.amount : sum - tx.amount;
-      },
-      0,
-    );
-
-    return {
-      success: true,
-      data: {
-        id: defaultAccount.id,
-        name: defaultAccount.name,
-        type: defaultAccount.type,
-        balance: fromPaisa(balance),
-        isDefault: defaultAccount.isDefault,
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching default account:", error);
-    return {
-      success: false,
-      message: "Failed to fetch default account",
       data: null,
     };
   }
