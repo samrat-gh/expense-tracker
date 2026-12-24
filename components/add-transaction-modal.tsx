@@ -5,6 +5,7 @@ import type React from "react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import QuickEntry from "@/components/quick-entry";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import { FREQUENCIES, type Frequency, toDateInput } from "@/lib/date";
 import type { TransactionType } from "@/lib/ledger";
 import { parseTags } from "@/lib/tags";
 import { cn } from "@/lib/utils";
+import type { ParsedEntry } from "@/lib/voice";
 
 interface Option {
   id: string;
@@ -145,6 +147,19 @@ export default function AddTransactionModal({
 
   const isTransfer = formData.type === "Transfer";
 
+  // Fill only what the sentence mentioned; keep the rest as picked.
+  const applyParsed = (e: ParsedEntry) =>
+    setFormData((prev) => ({
+      ...prev,
+      type: e.type,
+      ...(e.amount !== undefined && { amount: String(e.amount) }),
+      ...(e.accountId && { accountId: e.accountId }),
+      ...(e.toAccountId && { toAccountId: e.toAccountId }),
+      ...(e.categoryId && { categoryId: e.categoryId }),
+      date: toDateInput(new Date(Date.now() - e.daysAgo * 86_400_000)),
+      remarks: prev.remarks || e.remarks,
+    }));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -221,6 +236,14 @@ export default function AddTransactionModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {!transaction && (
+              <QuickEntry
+                accounts={accounts}
+                categories={categories}
+                onParsed={applyParsed}
+              />
+            )}
+
             {/* Type */}
             <div className="grid grid-cols-3 gap-1 rounded-md border border-input p-1">
               {TYPES.map((t) => (

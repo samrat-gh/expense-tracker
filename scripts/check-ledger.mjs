@@ -10,6 +10,7 @@ import {
 } from "../lib/date.ts";
 import { accountBalance, netSpend, summarize } from "../lib/ledger.ts";
 import { parseTags } from "../lib/tags.ts";
+import { parseEntry } from "../lib/voice.ts";
 
 // Bank: +65000 salary, -500 food, -10000 transfer to eSewa. eSewa: +10000 in.
 const bank = [
@@ -109,5 +110,50 @@ assert.deepEqual(parseTags(" Client A, #bike,,client a , "), [
   "client a",
   "bike",
 ]);
+
+// Voice / quick entry parsing.
+const accts = [
+  { id: "cash", name: "Cash", type: "cash" },
+  { id: "bank", name: "NIC Asia", type: "bank" },
+  { id: "esewa", name: "eSewa", type: "wallet" },
+  { id: "khalti", name: "Khalti", type: "wallet" },
+];
+const cats = [
+  { id: "food", name: "Dining", type: "expense" },
+  { id: "travel", name: "Transportation", type: "expense" },
+  { id: "salary", name: "Salary", type: "income" },
+  { id: "gig", name: "Gig", type: "income" },
+];
+const p = (s) => parseEntry(s, accts, cats);
+let e = p("500 momo esewa");
+assert.deepEqual(
+  [e.amount, e.type, e.accountId, e.categoryId],
+  [500, "Debit", "esewa", "food"],
+);
+e = p("Rs 1,250 pathao by cash yesterday");
+assert.deepEqual(
+  [e.amount, e.accountId, e.categoryId, e.daysAgo],
+  [1250, "cash", "travel", 1],
+);
+e = p("received 65k salary in NIC Asia");
+assert.deepEqual(
+  [e.amount, e.type, e.accountId, e.categoryId],
+  [65000, "Credit", "bank", "salary"],
+);
+e = p("transfer 2000 from bank to khalti");
+assert.deepEqual(
+  [e.type, e.accountId, e.toAccountId, e.categoryId],
+  ["Transfer", "bank", "khalti", undefined],
+);
+e = p("load 1000 to esewa from cash");
+assert.deepEqual(
+  [e.type, e.accountId, e.toAccountId],
+  ["Transfer", "cash", "esewa"],
+);
+e = p("₹१५०० gig");
+assert.deepEqual([e.amount, e.type, e.categoryId], [1500, "Credit", "gig"]);
+assert.equal(p("chiya 50 day before yesterday").daysAgo, 2);
+assert.equal(p("1.5 lakh bonus").amount, 150000);
+assert.equal(p("momo").amount, undefined);
 
 console.log("ledger checks passed");
