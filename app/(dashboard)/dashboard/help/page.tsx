@@ -27,7 +27,11 @@ const faqs = [
   },
   {
     q: "What account types are there?",
-    a: "Cash, Bank, Wallet (eSewa, Khalti), Savings and Investment. Give an account a target amount to turn it into a savings goal.",
+    a: "Cash, Bank, Wallet (eSewa, Khalti), Savings, Investment and Lent out. Give an account a target amount to turn it into a savings goal.",
+  },
+  {
+    q: "How do I track money I lent someone?",
+    a: "Create a 'Lent out' account once. Lending is a Transfer from your wallet to it, tagged with the person's name; quick entry understands 'lent 2000 to ram from esewa'. Repayment is a Transfer back with the same tag ('ram paid back 500'). The Lent out account shows how much each person still owes. If someone never pays, record a Debit from Lent out in your Lend/Split category to write it off as an expense.",
   },
   {
     q: "How do budgets work?",

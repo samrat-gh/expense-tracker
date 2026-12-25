@@ -158,6 +158,7 @@ export default function AddTransactionModal({
       ...(e.categoryId && { categoryId: e.categoryId }),
       date: toDateInput(new Date(Date.now() - e.daysAgo * 86_400_000)),
       remarks: prev.remarks || e.remarks,
+      ...(e.tags && { tags: e.tags.join(", ") }),
     }));
 
   const handleSubmit = async (e: React.FormEvent) => {

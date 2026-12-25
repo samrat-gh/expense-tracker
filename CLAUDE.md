@@ -42,7 +42,7 @@ The real schema is simpler than the `prisma/README.md` describes (that doc refle
 |---|---|
 | `User` | Auth user (app is NPR-only, no currency field) |
 | `Session` / `Account` / `Verification` | Better Auth internals — don't touch |
-| `UserAccount` | Where money lives: `type` is `cash`, `bank`, `wallet` (eSewa/Khalti), `savings`, or `investment`; `isDefault` flag; optional `target` (paisa) makes it a savings goal |
+| `UserAccount` | Where money lives: `type` is `cash`, `bank`, `wallet` (eSewa/Khalti), `savings`, `investment`, or `lent` (money owed to the user; per-person balance by first tag, `owedBy` in `lib/ledger.ts`); `isDefault` flag; optional `target` (paisa) makes it a savings goal |
 | `Category` | Transaction categories (expense/income) per user; optional monthly `budget` (paisa, expense only) |
 | `Transaction` | `amount` (Int, stored in **paisa** = rupees × 100), `type` (Credit/Debit/Transfer), `isOneOff` (excludes from regular-spend analysis), `tags` (lowercase strings, `lib/tags.ts`). Transfer rows have `toAccountId` and no `categoryId` |
 | `RecurringTransaction` | Rule (weekly/monthly/yearly) that posts a Transaction on `nextDate`. `postDueRecurring` in `lib/recurring.ts` posts due ones on page load (no cron); it takes a `userId`, so it must never be a server action |

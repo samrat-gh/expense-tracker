@@ -2,7 +2,7 @@
 
 import { getSession } from "@/lib/auth-server";
 import { fromPaisa, toOptionalPaisa } from "@/lib/currency";
-import { accountBalance } from "@/lib/ledger";
+import { accountBalance, owedBy } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 import { postDueRecurring } from "@/lib/recurring";
 
@@ -23,8 +23,8 @@ export async function getAccounts() {
     const accounts = await prisma.userAccount.findMany({
       where: { userId: session.user.id },
       include: {
-        transactions: { select: { amount: true, type: true } },
-        transfersIn: { select: { amount: true, type: true } },
+        transactions: { select: { amount: true, type: true, tags: true } },
+        transfersIn: { select: { amount: true, type: true, tags: true } },
       },
       orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
     });
@@ -39,6 +39,13 @@ export async function getAccounts() {
         type: account.type,
         balance: fromPaisa(balance),
         target: account.target == null ? null : fromPaisa(account.target),
+        owed:
+          account.type === "lent"
+            ? owedBy(account.transactions, account.transfersIn).map((o) => ({
+                ...o,
+                amount: fromPaisa(o.amount),
+              }))
+            : [],
         isDefault: account.isDefault,
         createdAt: account.createdAt,
       };

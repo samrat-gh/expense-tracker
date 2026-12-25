@@ -8,7 +8,7 @@ import {
   nextOccurrence,
   toDateInput,
 } from "../lib/date.ts";
-import { accountBalance, netSpend, summarize } from "../lib/ledger.ts";
+import { accountBalance, netSpend, owedBy, summarize } from "../lib/ledger.ts";
 import { parseTags } from "../lib/tags.ts";
 import { parseEntry } from "../lib/voice.ts";
 
@@ -155,5 +155,45 @@ assert.deepEqual([e.amount, e.type, e.categoryId], [1500, "Credit", "gig"]);
 assert.equal(p("chiya 50 day before yesterday").daysAgo, 2);
 assert.equal(p("1.5 lakh bonus").amount, 150000);
 assert.equal(p("momo").amount, undefined);
+
+// Lending: Transfer into the "lent" account, tagged with the person.
+const withLent = [...accts, { id: "lent", name: "Lent out", type: "lent" }];
+const pl = (s) => parseEntry(s, withLent, cats);
+e = pl("lent 2000 to ram from esewa");
+assert.deepEqual(
+  [e.amount, e.type, e.accountId, e.toAccountId, e.tags],
+  [2000, "Transfer", "esewa", "lent", ["ram"]],
+);
+e = pl("ram paid back 500");
+assert.deepEqual(
+  [e.amount, e.type, e.accountId, e.toAccountId, e.tags],
+  [500, "Transfer", "lent", "cash", ["ram"]],
+);
+e = pl("got back 300 from shyam in khalti");
+assert.deepEqual(
+  [e.accountId, e.toAccountId, e.tags],
+  ["lent", "khalti", ["shyam"]],
+);
+// No lent account: still a plain Lend expense.
+assert.equal(p("lent 200 to ram").type, "Debit");
+
+// Owed per person: in adds, repayments out and write-offs subtract.
+assert.deepEqual(
+  owedBy(
+    [
+      { type: "Transfer", amount: 1500, tags: ["ram"] },
+      { type: "Debit", amount: 500, tags: ["hari"] },
+    ],
+    [
+      { type: "Transfer", amount: 2000, tags: ["ram"] },
+      { type: "Transfer", amount: 1200, tags: ["shyam"] },
+      { type: "Transfer", amount: 500, tags: ["hari"] },
+    ],
+  ),
+  [
+    { name: "shyam", amount: 1200 },
+    { name: "ram", amount: 500 },
+  ],
+);
 
 console.log("ledger checks passed");

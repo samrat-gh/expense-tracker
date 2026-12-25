@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Banknote,
+  HandCoins,
   Landmark,
   type LucideIcon,
   Plus,
@@ -36,6 +37,10 @@ const ACCOUNT_ICONS: Record<string, { Icon: LucideIcon; color: string }> = {
     Icon: ArrowUpRight,
     color:
       "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400",
+  },
+  lent: {
+    Icon: HandCoins,
+    color: "bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",
   },
 };
 

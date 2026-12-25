@@ -19,6 +19,7 @@ const ACCOUNT_TYPES = [
   { value: "wallet", label: "Wallet (eSewa, Khalti)" },
   { value: "savings", label: "Savings" },
   { value: "investment", label: "Investment" },
+  { value: "lent", label: "Lent out (owed to me)" },
 ];
 
 interface Account {
@@ -27,6 +28,7 @@ interface Account {
   type: string;
   balance: number;
   target: number | null;
+  owed: { name: string; amount: number }[];
 }
 
 const emptyForm = { name: "", type: "cash", target: "" };
@@ -205,6 +207,20 @@ export default function AccountsPage() {
                     target={account.target}
                     format={formatCurrency}
                   />
+                )}
+                {account.owed.length > 0 && (
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {account.owed.map((o) => (
+                      <li key={o.name} className="flex justify-between">
+                        <span className="text-gray-600 capitalize dark:text-gray-400">
+                          {o.name}
+                        </span>
+                        <span className="font-medium text-gray-900 dark:text-white">
+                          {formatCurrency(o.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 <Link
                   href={`/dashboard/transactions?account=${account.id}`}

@@ -44,6 +44,26 @@ const top = (map: Map<string, Bucket>, n: number) =>
     .sort((a, b) => b.amount - a.amount)
     .slice(0, n);
 
+// Money owed per person on a "lent" account, keyed by each row's first tag
+// (the person). Same signs as accountBalance: lending in adds, repayments
+// out subtract, a Debit (written off) subtracts. Zero balances are dropped.
+export function owedBy(
+  own: (Row & { tags: string[] })[],
+  transfersIn: (Row & { tags: string[] })[],
+) {
+  const owed = new Map<string, number>();
+  const add = (t: { tags: string[] }, amount: number) => {
+    const who = t.tags[0] ?? "untagged";
+    owed.set(who, (owed.get(who) ?? 0) + amount);
+  };
+  for (const t of transfersIn) add(t, t.amount);
+  for (const t of own) add(t, t.type === "Credit" ? t.amount : -t.amount);
+  return [...owed]
+    .filter(([, amount]) => amount !== 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, amount]) => ({ name, amount }));
+}
+
 // A Credit against an expense category is a refund.
 export const isRefund = (t: {
   type: string;

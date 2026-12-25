@@ -19,6 +19,7 @@ export interface ParsedEntry {
   categoryId?: string;
   daysAgo: number;
   remarks: string;
+  tags?: string[];
 }
 
 // Spoken word -> category names it may mean, first existing one wins.
@@ -58,6 +59,13 @@ const INCOME =
   /\b(received|receive|got|earned|income|salary|credited|paid me)\b/;
 const TRANSFER =
   /\b(transfer(red)?|moved?|withdr[ae]w|withdrawal|deposit(ed)?|load(ed)?)\b/;
+
+const LEND = /\b(lent|lend|udhaar|sapati)\b/;
+const REPAY = /\b(paid back|pays back|returned|repaid|gave back|got back)\b/;
+// "lent 2000 to ram", "ram paid back 500", "got back 500 from ram".
+const LEND_PERSON = /\bto\s+([a-z]+)/;
+const REPAY_PERSON =
+  /^([a-z]+)\s+(?:paid|pays|returned|repaid|gave)\b|\bfrom\s+([a-z]+)/;
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -126,6 +134,36 @@ export function parseEntry(
     .replace(/(\d),(?=\d)/g, "$1") // 1,500 -> 1500
     .replace(/(rs\.?|npr|₹|रु\.?)\s*/g, " ");
 
+  const daysAgo = /\b(day before yesterday|asti)\b/.test(text)
+    ? 2
+    : /\b(yesterday|hijo)\b/.test(text)
+      ? 1
+      : 0;
+
+  // Lending is a Transfer into the "lent" account, repayment a Transfer out,
+  // tagged with the person so the account can show who owes what.
+  const lent = accounts.find((a) => a.type === "lent");
+  const repay = REPAY.test(text);
+  if (lent && (repay || LEND.test(text))) {
+    const own =
+      findAccounts(text, accounts).find((id) => id !== lent.id) ??
+      accounts.find((a) => a.type !== "lent")?.id;
+    const m = text.match(repay ? REPAY_PERSON : LEND_PERSON);
+    const person = m?.[1] ?? m?.[2];
+    const isAccount = (w: string) =>
+      accounts.some((a) => squash(a.name) === w) ||
+      ACCOUNT_ALIASES.some(([pattern]) => pattern.test(w));
+    return {
+      amount: parseAmount(text),
+      type: "Transfer",
+      accountId: repay ? lent.id : own,
+      toAccountId: repay ? own : lent.id,
+      daysAgo,
+      remarks: input.trim(),
+      tags: person && !isAccount(person) ? [person] : undefined,
+    };
+  }
+
   const mentioned = findAccounts(text, accounts);
   // "from bank to esewa": order spoken already matches; "to esewa from bank"
   // needs swapping.
@@ -144,11 +182,7 @@ export function parseEntry(
     accountId: mentioned[0],
     toAccountId: isTransfer ? mentioned[1] : undefined,
     categoryId: category?.id,
-    daysAgo: /\b(day before yesterday|asti)\b/.test(text)
-      ? 2
-      : /\b(yesterday|hijo)\b/.test(text)
-        ? 1
-        : 0,
+    daysAgo,
     remarks: input.trim(),
   };
 }
