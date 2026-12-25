@@ -19,9 +19,6 @@ export default async function AnalyticsPage() {
   const result = await getTransactionSummary();
   const summary = result.success && result.data ? result.data : null;
 
-  // Percent of all spending, not just the top 5 shown.
-  const totalSpending = summary?.totalDebit ?? 0;
-
   return (
     <div className="space-y-6">
       <div>
@@ -113,59 +110,18 @@ export default async function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Spending by category */}
-      <div
-        className={cn(
-          "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
-        )}
-      >
-        <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900 text-lg dark:text-white">
-          <BarChart2 className="h-4 w-4" />
-          Spending by Category
-        </h2>
-
-        {summary && summary.topCategories.length > 0 ? (
-          <div className="space-y-4">
-            {summary.topCategories.map((cat, i) => {
-              const pct =
-                totalSpending > 0 ? (cat.amount / totalSpending) * 100 : 0;
-              return (
-                <div key={`${cat.name}-${i}`} className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-gray-900 text-sm dark:text-white">
-                      {cat.name}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <span className="text-gray-500 text-xs dark:text-gray-400">
-                        {cat.count} txn{cat.count !== 1 ? "s" : ""}
-                      </span>
-                      <span className="font-semibold text-gray-900 text-sm dark:text-white">
-                        {formatCurrency(cat.amount)}
-                      </span>
-                      <span className="w-10 text-right text-gray-500 text-xs dark:text-gray-400">
-                        {pct.toFixed(1)}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="py-12 text-center">
-            <p className="text-gray-500 dark:text-gray-400">
-              No transaction data yet. Start adding transactions to see
-              analytics.
-            </p>
-          </div>
-        )}
-      </div>
+      <Breakdown
+        title="Spending by Category"
+        rows={summary?.topCategories ?? []}
+        total={summary?.totalDebit ?? 0}
+        bar="from-blue-500 to-purple-500"
+      />
+      <Breakdown
+        title="Income by Source"
+        rows={summary?.incomeSources ?? []}
+        total={summary?.totalCredit ?? 0}
+        bar="from-emerald-500 to-teal-500"
+      />
 
       {/* Transaction count */}
       {summary && (
@@ -173,6 +129,72 @@ export default async function AnalyticsPage() {
           Based on {summary.transactionCount} transaction
           {summary.transactionCount !== 1 ? "s" : ""}
         </p>
+      )}
+    </div>
+  );
+}
+
+// Percent is of the month's total, not just the rows shown.
+function Breakdown({
+  title,
+  rows,
+  total,
+  bar,
+}: {
+  title: string;
+  rows: { name: string; amount: number; count: number }[];
+  total: number;
+  bar: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-gray-200 bg-white p-6 dark:border-[#1F1F23] dark:bg-[#0F0F12]",
+      )}
+    >
+      <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900 text-lg dark:text-white">
+        <BarChart2 className="h-4 w-4" />
+        {title}
+      </h2>
+
+      {rows.length > 0 ? (
+        <div className="space-y-4">
+          {rows.map((cat, i) => {
+            const pct = total > 0 ? (cat.amount / total) * 100 : 0;
+            return (
+              <div key={`${cat.name}-${i}`} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-gray-900 text-sm dark:text-white">
+                    {cat.name}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-gray-500 text-xs dark:text-gray-400">
+                      {cat.count} txn{cat.count !== 1 ? "s" : ""}
+                    </span>
+                    <span className="font-semibold text-gray-900 text-sm dark:text-white">
+                      {formatCurrency(cat.amount)}
+                    </span>
+                    <span className="w-10 text-right text-gray-500 text-xs dark:text-gray-400">
+                      {pct.toFixed(1)}%
+                    </span>
+                  </div>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                  <div
+                    className={cn("h-full rounded-full bg-gradient-to-r", bar)}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="py-12 text-center">
+          <p className="text-gray-500 dark:text-gray-400">
+            Nothing this month yet.
+          </p>
+        </div>
       )}
     </div>
   );

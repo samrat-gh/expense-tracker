@@ -275,7 +275,7 @@ export default function AddTransactionModal({
                 placeholder="0.00"
                 value={formData.amount}
                 onChange={(e) => set({ amount: e.target.value })}
-                autoFocus
+                autoFocus={Boolean(transaction)}
                 required
               />
             </div>

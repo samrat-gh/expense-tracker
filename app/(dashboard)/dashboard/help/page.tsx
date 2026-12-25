@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 const faqs = [
   {
     q: "How do I add a transaction?",
-    a: "Click the + button, or Add Transaction on the Transactions page. The fastest way is the quick entry box at the top: type or say something like '500 momo esewa', 'received 65000 salary in bank' or 'transfer 2000 from bank to khalti yesterday', and the form fills itself. Check the fields, then save.",
+    a: "Click the + button, or Add Transaction on the Transactions page. The fastest way is the quick entry box at the top: type or say something like '500 momo esewa', 'received 65000 salary in bank' or 'transfer 2000 from bank to khalti yesterday', then press Enter to fill the form. Check it and press Enter again to save.",
   },
   {
     q: "How does voice entry work?",

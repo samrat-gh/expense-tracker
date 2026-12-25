@@ -48,6 +48,7 @@ export default function QuickEntry({
   const [Speech, setSpeech] = useState<RecognitionCtor | null>(null);
   const [lang, setLang] = useState(LANGS[0].code);
   const recognition = useRef<Recognition | null>(null);
+  const applied = useRef("");
 
   // Feature-detect after mount so server and client render the same markup.
   useEffect(() => {
@@ -63,6 +64,7 @@ export default function QuickEntry({
   const apply = (value: string) => {
     if (!value.trim()) return;
     const entry = parseEntry(value, accounts, categories);
+    applied.current = value;
     onParsed(entry);
     if (entry.amount === undefined) toast.warning("Couldn't hear an amount");
   };
@@ -108,12 +110,16 @@ export default function QuickEntry({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
-              e.preventDefault(); // don't submit the whole form
-              apply(text);
+              e.preventDefault();
+              // First Enter fills the form for review, second Enter saves.
+              if (text.trim() && text === applied.current)
+                e.currentTarget.form?.requestSubmit();
+              else apply(text);
             }
           }}
           placeholder={listening ? "Listening..." : "500 momo esewa"}
           aria-label="Quick entry"
+          autoFocus
         />
         {Speech && (
           <>
