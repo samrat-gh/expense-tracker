@@ -14,7 +14,6 @@ const defaultCategories = [
   { name: "Gig", type: "income" },
 ];
 
-
 export async function initializeUserDefaults(userId: string) {
   try {
     // Check if user already has defaults
@@ -82,40 +81,6 @@ export async function initializeUserDefaults(userId: string) {
   }
 }
 
-export async function getUserCurrency() {
-  try {
-    const session = await getSession();
-    if (!session) return { success: false, data: null, message: "Unauthorized" };
-
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { currency: true },
-    });
-
-    return { success: true, data: { currency: user?.currency ?? "NPR" } };
-  } catch (err) {
-    console.error("Error fetching currency:", err);
-    return { success: false, data: null, message: "Something went wrong" };
-  }
-}
-
-export async function updateUserCurrency(currency: string) {
-  try {
-    const session = await getSession();
-    if (!session) return { success: false, message: "Unauthorized" };
-
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { currency },
-    });
-
-    return { success: true, message: "Currency updated successfully" };
-  } catch (err) {
-    console.error("Error updating currency:", err);
-    return { success: false, message: "Something went wrong" };
-  }
-}
-
 export async function resetUserCategories() {
   try {
     const session = await getSession();
@@ -129,28 +94,37 @@ export async function resetUserCategories() {
 
     const userId = session.user.id;
 
-    // Delete all existing categories (cascade delete will handle transactions)
+    // Only drop unused categories: Transaction/RecurringTransaction cascade on
+    // category delete, so deleting a used one would wipe its history.
     await prisma.category.deleteMany({
-      where: { userId },
+      where: {
+        userId,
+        transactions: { none: {} },
+        recurring: { none: {} },
+      },
     });
 
-    // Create new default categories
-    const categories = await Promise.all(
-      defaultCategories.map((cat) =>
-        prisma.category.create({
-          data: {
-            userId,
-            name: cat.name,
-            type: cat.type,
-          },
-        }),
-      ),
-    );
+    const kept = await prisma.category.findMany({
+      where: { userId },
+      select: { name: true, type: true },
+    });
+    const has = (c: { name: string; type: string }) =>
+      kept.some((k) => k.name === c.name && k.type === c.type);
+    await prisma.category.createMany({
+      data: defaultCategories
+        .filter((c) => !has(c))
+        .map((c) => ({ userId, ...c })),
+    });
+
+    const categories = await prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true },
+    });
 
     return {
       success: true,
       message: "Categories reset successfully",
-      data: categories.map((c) => ({ id: c.id, name: c.name })),
+      data: categories,
     };
   } catch (err) {
     console.error("Error resetting categories:", err);

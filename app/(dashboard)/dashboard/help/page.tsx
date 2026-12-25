@@ -3,27 +3,47 @@ import { cn } from "@/lib/utils";
 const faqs = [
   {
     q: "How do I add a transaction?",
-    a: "Click the + button in the bottom-right corner of the dashboard, or go to Transactions and click 'Add Transaction'. Fill in the account, category, amount, and type (Credit/Debit).",
+    a: "Click the + button, or Add Transaction on the Transactions page. The fastest way is the quick entry box at the top: type or say something like '500 momo esewa', 'received 65000 salary in bank' or 'transfer 2000 from bank to khalti yesterday', and the form fills itself. Check the fields, then save.",
   },
   {
-    q: "What is the difference between Credit and Debit?",
-    a: "Credit means money coming in (income, deposits). Debit means money going out (expenses, withdrawals). Your account balance is calculated as total Credits minus total Debits.",
+    q: "How does voice entry work?",
+    a: "Tap the mic in the quick entry box and speak. It uses your browser's built-in speech recognition (works in Chrome and Edge, not Firefox). Use the EN/ने button next to the mic to switch the listening language.",
   },
   {
-    q: "How do I create a new account?",
-    a: "Go to Accounts and click 'Add Account'. You can name it and choose a type (Savings, Investment, Checking, or Other). Each account tracks its own transactions.",
+    q: "What are Credit, Debit and Transfer?",
+    a: "Credit is money coming in, Debit is money going out. Transfer moves money between your own accounts (bank to eSewa, cash to savings) and is never counted as income or expense. Investing is a Transfer to an investment account.",
   },
   {
-    q: "Can I delete a category that has transactions?",
-    a: "No — categories with existing transactions cannot be deleted to preserve your transaction history. You can rename the category instead.",
+    q: "What is a refund?",
+    a: "A Credit against an expense category, for example getting money back for food. It reduces that category's spending instead of counting as income.",
+  },
+  {
+    q: "What is a one-off transaction?",
+    a: "Mark a transaction one-off when it isn't part of your normal spending or income, like a big yearly purchase or a single gig payment. It still affects balances but is kept out of regular-spend analysis.",
   },
   {
     q: "How is my account balance calculated?",
-    a: "Balance = sum of all Credit transactions − sum of all Debit transactions for that account. There is no stored balance; it is always computed live from your transaction history.",
+    a: "Live from your transactions: Credits and incoming Transfers add, Debits and outgoing Transfers subtract. There is no stored balance.",
   },
   {
-    q: "How do I reset categories to defaults?",
-    a: "Go to Categories and click 'Reset to Defaults'. This will remove all custom categories and restore the default set (Personal, Food, Clothing, Family Expenses).",
+    q: "What account types are there?",
+    a: "Cash, Bank, Wallet (eSewa, Khalti), Savings and Investment. Give an account a target amount to turn it into a savings goal.",
+  },
+  {
+    q: "How do budgets work?",
+    a: "Set a monthly budget on any expense category in Categories. Progress resets each calendar month (Nepal time).",
+  },
+  {
+    q: "How do recurring transactions work?",
+    a: "Add a weekly, monthly or yearly rule in Recurring, such as your salary or rent. Due transactions are posted automatically the next time you open the Dashboard.",
+  },
+  {
+    q: "Can I delete a category that has transactions?",
+    a: "No, to keep your history. Rename it instead. Reset to Defaults also keeps any category that has transactions; it only removes unused ones and adds missing defaults.",
+  },
+  {
+    q: "How do I export my data?",
+    a: "On the Transactions page, click Export CSV to download every transaction as a CSV file.",
   },
 ];
 

@@ -23,7 +23,7 @@ pnpm db:studio    # Open Prisma Studio at localhost:5555
 
 ### Key layers
 
-- **`app/`** — Next.js App Router pages. Currently: landing (`/`), auth (`/sign-in`, `/sign-up`), user dashboard (`/user`).
+- **`app/`** — Next.js App Router pages. Currently: landing (`/`), auth (`/sign-in`, `/sign-up`), dashboard (`/dashboard/*`).
 - **`lib/actions/`** — All data mutations are Next.js Server Actions (`"use server"`). Each action calls `getSession()` first to verify auth before touching the DB.
 - **`lib/auth.ts`** — Better Auth config (email/password + Google OAuth). Uses Prisma adapter against MongoDB.
 - **`lib/auth-server.ts`** — `getSession()` / `requireAuth()` helpers for server components and server actions.
@@ -40,7 +40,7 @@ The real schema is simpler than the `prisma/README.md` describes (that doc refle
 
 | Model | Purpose |
 |---|---|
-| `User` | Auth user; has default currency `NRS` |
+| `User` | Auth user (app is NPR-only, no currency field) |
 | `Session` / `Account` / `Verification` | Better Auth internals — don't touch |
 | `UserAccount` | Where money lives: `type` is `cash`, `bank`, `wallet` (eSewa/Khalti), `savings`, or `investment`; `isDefault` flag; optional `target` (paisa) makes it a savings goal |
 | `Category` | Transaction categories (expense/income) per user; optional monthly `budget` (paisa, expense only) |

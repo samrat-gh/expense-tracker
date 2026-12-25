@@ -13,7 +13,6 @@ model User {
   email         String   @unique
   emailVerified Boolean  @default(false)
   image         String?
-  currency      String   @default("NRS")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

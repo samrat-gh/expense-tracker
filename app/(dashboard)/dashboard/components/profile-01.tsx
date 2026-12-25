@@ -1,4 +1,4 @@
-import { MoveUpRight, Settings } from "lucide-react";
+import { HelpCircle, MoveUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import Logout from "./logout";
@@ -24,9 +24,9 @@ export default function Profile01({
 }: Partial<Profile01Props> = {}) {
   const menuItems: MenuItem[] = [
     {
-      label: "Settings",
-      href: "/dashboard/settings",
-      icon: <Settings className="h-4 w-4" />,
+      label: "Help",
+      href: "/dashboard/help",
+      icon: <HelpCircle className="h-4 w-4" />,
     },
   ];
 

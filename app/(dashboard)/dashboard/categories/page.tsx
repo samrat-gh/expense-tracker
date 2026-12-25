@@ -122,7 +122,7 @@ export default function CategoriesPage() {
   const handleResetCategories = async () => {
     if (
       !window.confirm(
-        "Are you sure you want to reset all categories to defaults? This will remove all custom categories.",
+        "Are you sure you want to reset categories to defaults? Unused categories are removed and missing defaults added. Categories with transactions are kept.",
       )
     ) {
       return;

@@ -6,7 +6,6 @@ import {
   Home,
   Menu,
   Repeat,
-  Settings,
   Ungroup,
   Wallet,
 } from "lucide-react";
@@ -130,13 +129,6 @@ export default function Sidebar() {
 
           <div className="border-gray-200 border-t px-4 py-4 dark:border-[#1F1F23]">
             <div className="space-y-1">
-              <NavItem
-                href="/dashboard/settings"
-                icon={Settings}
-                onClick={handleNavItemClick}
-              >
-                Settings
-              </NavItem>
               <NavItem
                 href="/dashboard/help"
                 icon={HelpCircle}
