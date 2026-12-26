@@ -17,5 +17,11 @@ export const auth = betterAuth({
       clientSecret: process.env.OAUTH_GOOGLE_CLIENT_SECRET || "",
     },
   },
-  trustedOrigins: [process.env.HOST_URL || "http://localhost:3000"],
+  trustedOrigins: [
+    process.env.HOST_URL || "http://localhost:3000",
+    // Set by Vercel: production domain and this deployment's own URL
+    ...[process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
+      .filter(Boolean)
+      .map((host) => `https://${host}`),
+  ],
 });
