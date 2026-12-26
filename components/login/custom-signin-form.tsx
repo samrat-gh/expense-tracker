@@ -15,16 +15,14 @@ export default function CustomSignInForm({ onSuccess }: CustomSignInFormProps) {
 
   const handleSocialSignIn = async (provider: "google") => {
     setIsLoading(true);
-    try {
-      await signIn.social({
-        provider,
-        callbackURL: "/dashboard",
-      });
+    const { error } = await signIn.social({
+      provider,
+      callbackURL: "/dashboard",
+    });
+    if (error) {
+      alert(error.message || "Google sign-in failed");
       setIsLoading(false);
-    } catch (err) {
-      console.log(err);
     }
-    setIsLoading(false);
   };
 
   return (

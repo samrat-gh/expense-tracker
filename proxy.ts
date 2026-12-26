@@ -8,8 +8,10 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // Allow public routes and API auth routes
-  const isPublicRoute = publicRoutes.some((route) =>
-    pathname.startsWith(route),
+  // "/" must match exactly; startsWith("/") would make every route public
+  const isPublicRoute = publicRoutes.some(
+    (route) =>
+      pathname === route || (route !== "/" && pathname.startsWith(`${route}/`)),
   );
 
   if (isPublicRoute) {
