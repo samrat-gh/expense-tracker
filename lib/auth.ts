@@ -17,11 +17,14 @@ export const auth = betterAuth({
       clientSecret: process.env.OAUTH_GOOGLE_CLIENT_SECRET || "",
     },
   },
-  trustedOrigins: [
-    process.env.HOST_URL || "http://localhost:3000",
-    // Set by Vercel: production domain and this deployment's own URL
-    ...[process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
-      .filter(Boolean)
-      .map((host) => `https://${host}`),
-  ],
+  // Trust the host the request arrived on, so any Vercel alias/preview works
+  trustedOrigins: (request) => {
+    const host =
+      request?.headers.get("x-forwarded-host") ?? request?.headers.get("host");
+    const proto = request?.headers.get("x-forwarded-proto") ?? "https";
+    return [
+      process.env.HOST_URL || "http://localhost:3000",
+      host && `${proto}://${host}`,
+    ];
+  },
 });
