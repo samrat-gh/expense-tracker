@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import CustomSignInForm from "@/components/login/custom-signin-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { initializeUserDefaults } from "@/lib/actions/user";
-import { signIn, signUp } from "@/lib/auth-client";
+import { signUp } from "@/lib/auth-client";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -61,21 +62,6 @@ export default function SignUpPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSocialSignUp = async (provider: "google" | "github") => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      await signIn.social({
-        provider,
-        callbackURL: "/dashboard",
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Social sign up failed");
       setIsLoading(false);
     }
   };
@@ -173,26 +159,7 @@ export default function SignUpPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleSocialSignUp("google")}
-            disabled={isLoading}
-            className="border-white/20 bg-white/10 text-white hover:bg-white/20"
-          >
-            Google
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleSocialSignUp("github")}
-            disabled={isLoading}
-            className="border-white/20 bg-white/10 text-white hover:bg-white/20"
-          >
-            GitHub
-          </Button>
-        </div>
+        <CustomSignInForm />
 
         <p className="text-center text-sm text-white/60">
           Already have an account?{" "}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import CustomSignInForm from "@/components/login/custom-signin-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,21 +40,6 @@ export default function SignInPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSocialSignIn = async (provider: "google") => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      await signIn.social({
-        provider,
-        callbackURL: "/dashboard",
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Social sign in failed");
       setIsLoading(false);
     }
   };
@@ -121,17 +107,7 @@ export default function SignInPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleSocialSignIn("google")}
-            disabled={isLoading}
-            className="border-white/20 bg-white/10 text-white hover:bg-white/20"
-          >
-            Google
-          </Button>
-        </div>
+        <CustomSignInForm />
 
         <p className="text-center text-sm text-white/60">
           Don't have an account?{" "}

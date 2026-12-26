@@ -3,7 +3,7 @@
 import { createAuthClient } from "better-auth/react";
 
 export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_HOST_URL || "http://localhost:3000",
+  // ponytail: no baseURL, so requests go to the current origin (works on any deploy)
 });
 
 export const { signIn, signUp, signOut, useSession, $Infer } = authClient;

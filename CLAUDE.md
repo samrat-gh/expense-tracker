@@ -60,8 +60,7 @@ MongoDB's Prisma connector has no `Decimal` type, so `amount` stays `Int` and st
 ```
 DATABASE_URL              # MongoDB connection string
 BETTER_AUTH_SECRET        # Auth secret (generate: openssl rand -base64 32)
-NEXT_PUBLIC_HOST_URL      # App URL (http://localhost:3000 for dev)
-HOST_URL                  # Same URL for server-side (used in auth trustedOrigins)
+HOST_URL                  # App URL, e.g. https://<app>.vercel.app (auth trustedOrigins; must be set in prod)
 OAUTH_GOOGLE_CLIENT_ID    # Optional
 OAUTH_GOOGLE_CLIENT_SECRET # Optional
 ```
