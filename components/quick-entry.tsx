@@ -4,6 +4,7 @@ import { Mic, MicOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { parseEntryAI } from "@/lib/actions/ai";
 import { cn } from "@/lib/utils";
 import { type ParsedEntry, parseEntry } from "@/lib/voice";
 
@@ -47,6 +48,7 @@ export default function QuickEntry({
   const [listening, setListening] = useState(false);
   const [Speech, setSpeech] = useState<RecognitionCtor | null>(null);
   const [lang, setLang] = useState(LANGS[0].code);
+  const [parsing, setParsing] = useState(false);
   const recognition = useRef<Recognition | null>(null);
   const applied = useRef("");
 
@@ -61,9 +63,14 @@ export default function QuickEntry({
     return () => recognition.current?.stop();
   }, []);
 
-  const apply = (value: string) => {
-    if (!value.trim()) return;
-    const entry = parseEntry(value, accounts, categories);
+  // Gemini first, keyword rules if it's off, slow, or fails.
+  const apply = async (value: string) => {
+    if (!value.trim() || parsing) return;
+    setParsing(true);
+    const entry =
+      (await parseEntryAI(value).catch(() => null)) ??
+      parseEntry(value, accounts, categories);
+    setParsing(false);
     applied.current = value;
     onParsed(entry);
     if (entry.amount === undefined) toast.warning("Couldn't hear an amount");
@@ -118,6 +125,7 @@ export default function QuickEntry({
             }
           }}
           placeholder={listening ? "Listening..." : "500 momo esewa"}
+          readOnly={parsing}
           aria-label="Quick entry"
           autoFocus
         />
@@ -151,7 +159,9 @@ export default function QuickEntry({
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        Type or say it, then check the fields below.
+        {parsing
+          ? "Reading it..."
+          : "Type or say it, then check the fields below."}
       </p>
     </div>
   );

@@ -10,7 +10,7 @@ import {
 } from "../lib/date.ts";
 import { accountBalance, netSpend, owedBy, summarize } from "../lib/ledger.ts";
 import { parseTags } from "../lib/tags.ts";
-import { parseEntry } from "../lib/voice.ts";
+import { cleanAIEntry, parseEntry } from "../lib/voice.ts";
 
 // Bank: +65000 salary, -500 food, -10000 transfer to eSewa. eSewa: +10000 in.
 const bank = [
@@ -195,5 +195,41 @@ assert.deepEqual(
     { name: "ram", amount: 500 },
   ],
 );
+
+// AI parse output: unknown ids and bad numbers dropped, junk rejected.
+const ai = (raw) => cleanAIEntry(raw, " 500 momo ", accts, cats);
+e = ai({
+  type: "Debit",
+  amount: 500,
+  accountId: "esewa",
+  categoryId: "food",
+  daysAgo: 1,
+});
+assert.deepEqual(
+  [e.amount, e.type, e.accountId, e.categoryId, e.daysAgo, e.remarks],
+  [500, "Debit", "esewa", "food", 1, "500 momo"],
+);
+e = ai({
+  type: "Debit",
+  amount: -5,
+  accountId: "hacked",
+  categoryId: "x",
+  daysAgo: 9999,
+});
+assert.deepEqual(
+  [e.amount, e.accountId, e.categoryId, e.daysAgo],
+  [undefined, undefined, undefined, 0],
+);
+e = ai({
+  type: "Transfer",
+  amount: 100,
+  accountId: "bank",
+  toAccountId: "bank",
+  categoryId: "food",
+  daysAgo: 0,
+});
+assert.deepEqual([e.toAccountId, e.categoryId], [undefined, undefined]);
+assert.equal(ai({ type: "Refund", amount: 5 }), null);
+assert.equal(ai("nope"), null);
 
 console.log("ledger checks passed");

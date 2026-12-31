@@ -63,6 +63,7 @@ BETTER_AUTH_SECRET        # Auth secret (generate: openssl rand -base64 32)
 HOST_URL                  # App URL, e.g. https://<app>.vercel.app (auth trustedOrigins; must be set in prod)
 OAUTH_GOOGLE_CLIENT_ID    # Optional
 OAUTH_GOOGLE_CLIENT_SECRET # Optional
+GEMINI_API_KEY            # Optional; quick entry parses with Gemini (lib/actions/ai.ts), keyword fallback (lib/voice.ts) without it
 ```
 
 ### Linting

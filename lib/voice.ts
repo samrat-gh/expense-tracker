@@ -2,8 +2,8 @@
 // salary in bank", "transfer 2000 from bank to khalti yesterday") into
 // transaction form fields. Pure, no imports, so scripts/check-ledger.mjs can
 // test it.
-// ponytail: keyword rules, not an AI model. Upgrade to a free LLM call if
-// real sentences start missing.
+// Keyword rules are the fallback; Gemini (lib/actions/ai.ts) parses first when
+// GEMINI_API_KEY is set, and its output goes through cleanAIEntry.
 
 interface Named {
   id: string;
@@ -184,5 +184,46 @@ export function parseEntry(
     categoryId: category?.id,
     daysAgo,
     remarks: input.trim(),
+  };
+}
+
+// Keeps only what an AI parse got right in shape: known ids, a positive
+// amount, a sane day offset. Returns null if it isn't usable at all, so the
+// caller falls back to parseEntry.
+export function cleanAIEntry(
+  raw: unknown,
+  input: string,
+  accounts: Named[],
+  categories: Named[],
+): ParsedEntry | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.type !== "Credit" && r.type !== "Debit" && r.type !== "Transfer")
+    return null;
+  const account = (id: unknown) =>
+    accounts.some((a) => a.id === id) ? (id as string) : undefined;
+  const isTransfer = r.type === "Transfer";
+  const toAccountId = isTransfer ? account(r.toAccountId) : undefined;
+  const days = Number(r.daysAgo);
+  const tags = Array.isArray(r.tags)
+    ? r.tags.filter(
+        (t): t is string => typeof t === "string" && t.trim() !== "",
+      )
+    : [];
+
+  return {
+    amount:
+      typeof r.amount === "number" && Number.isFinite(r.amount) && r.amount > 0
+        ? r.amount
+        : undefined,
+    type: r.type,
+    accountId: account(r.accountId),
+    toAccountId: toAccountId === r.accountId ? undefined : toAccountId,
+    categoryId: isTransfer
+      ? undefined
+      : categories.find((c) => c.id === r.categoryId)?.id,
+    daysAgo: Number.isInteger(days) && days >= 0 && days <= 365 ? days : 0,
+    remarks: input.trim(),
+    tags: tags.length ? tags : undefined,
   };
 }
