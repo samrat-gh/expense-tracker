@@ -134,3 +134,26 @@ export async function resetUserCategories() {
     };
   }
 }
+
+// Deletes every transaction and recurring rule; accounts and categories stay,
+// so balances drop to zero. Recurring rules go too, or past-due ones would
+// repost on the next page load.
+export async function resetTransactions() {
+  const session = await getSession();
+  if (!session) return { success: false, message: "Unauthorized" };
+
+  const userId = session.user.id;
+  try {
+    const [deleted] = await prisma.$transaction([
+      prisma.transaction.deleteMany({ where: { userId } }),
+      prisma.recurringTransaction.deleteMany({ where: { userId } }),
+    ]);
+    return {
+      success: true,
+      message: `Deleted ${deleted.count} transactions`,
+    };
+  } catch (error) {
+    console.error("Error resetting transactions:", error);
+    return { success: false, message: "Failed to reset transactions" };
+  }
+}

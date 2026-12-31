@@ -1,17 +1,39 @@
 "use client";
 
-import { Bell, ChevronRight } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  HelpCircle,
+  LogOut,
+  RotateCcw,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { productConfig } from "@/data/config";
 import { useCustomAuth } from "@/hooks/useCustomAuth";
-import Profile01 from "./profile-01";
+import { resetTransactions } from "@/lib/actions/user";
+import { signOut } from "@/lib/auth-client";
 
 interface BreadcrumbItem {
   label: string;
@@ -20,7 +42,19 @@ interface BreadcrumbItem {
 
 export default function TopNav() {
   const { user } = useCustomAuth();
-  // console.log(user);
+  const avatar = user?.image || "/default-avatar.png";
+  const [resetOpen, setResetOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [resetting, setResetting] = useState(false);
+
+  const reset = async () => {
+    setResetting(true);
+    const res = await resetTransactions();
+    setResetting(false);
+    if (!res.success) return toast.error(res.message);
+    // Reload so every page's cached totals and lists start from zero.
+    window.location.reload();
+  };
   const breadcrumbs: BreadcrumbItem[] = [
     { label: productConfig.name, href: "/" },
     { label: "dashboard", href: "/dashboard" },
@@ -61,24 +95,115 @@ export default function TopNav() {
         <ThemeToggle />
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="focus:outline-none">
+          <DropdownMenuTrigger
+            className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Account menu"
+          >
             <Image
-              src={user?.image || "/default-avatar.png"}
-              alt="User avatar"
+              src={avatar}
+              alt=""
               placeholder="blur"
               blurDataURL={"/spinner.webp"}
-              width={28}
-              height={28}
-              className="cursor-pointer rounded-full ring-2 ring-gray-200 sm:h-8 sm:w-8 dark:ring-[#2B2B30]"
+              width={32}
+              height={32}
+              className="h-8 w-8 cursor-pointer rounded-full object-cover ring-2 ring-gray-200 dark:ring-[#2B2B30]"
             />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="border-none">
-            <Profile01
-              avatar={user?.image || "/default-avatar.png"}
-              name={user?.name || "User Name"}
-            />
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="w-64 max-w-[calc(100vw-1.5rem)]"
+          >
+            <DropdownMenuLabel className="flex items-center gap-3 py-2 font-normal">
+              <Image
+                src={avatar}
+                alt=""
+                width={40}
+                height={40}
+                className="h-10 w-10 shrink-0 rounded-full object-cover"
+              />
+              <div className="min-w-0">
+                <p className="truncate font-medium text-sm">
+                  {user?.name || "Account"}
+                </p>
+                <p className="truncate text-muted-foreground text-xs">
+                  {user?.email}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="py-2.5 sm:py-1.5">
+              <Link href="/dashboard/help">
+                <HelpCircle />
+                Help
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="py-2.5 sm:py-1.5"
+              onSelect={() => {
+                setConfirm("");
+                setResetOpen(true);
+              }}
+            >
+              <RotateCcw />
+              Reset data
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              className="py-2.5 sm:py-1.5"
+              onSelect={() =>
+                signOut({
+                  // Full reload so no signed-in state lingers client-side.
+                  fetchOptions: {
+                    onSuccess: () => window.location.assign("/"),
+                  },
+                })
+              }
+            >
+              <LogOut />
+              Log out
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Reset all transactions?</DialogTitle>
+              <DialogDescription>
+                Deletes every transaction and recurring rule and sets all
+                balances back to 0. Accounts and categories stay.{" "}
+                <a href="/api/user/export" className="underline">
+                  Download a CSV backup
+                </a>{" "}
+                first if you might need them.
+              </DialogDescription>
+              <p className="font-medium text-destructive text-sm">
+                This cannot be undone.
+              </p>
+            </DialogHeader>
+            <Input
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder='Type "reset" to confirm'
+              aria-label='Type "reset" to confirm'
+              autoComplete="off"
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setResetOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={confirm.trim().toLowerCase() !== "reset" || resetting}
+                onClick={reset}
+              >
+                {resetting ? "Resetting..." : "Reset"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </nav>
   );
