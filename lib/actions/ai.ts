@@ -4,8 +4,8 @@ import { getSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/prisma";
 import { cleanAIEntry, type ParsedEntry } from "@/lib/voice";
 
-// "latest" alias tracks Google's current free-tier Flash model.
-const MODEL = "gemini-flash-latest";
+// "latest" alias tracks Google's current Flash-Lite: fast, biggest free quota.
+const MODEL = "gemini-flash-lite-latest";
 
 const SCHEMA = {
   type: "OBJECT",
@@ -18,7 +18,7 @@ const SCHEMA = {
     daysAgo: { type: "INTEGER" },
     tags: { type: "ARRAY", items: { type: "STRING" } },
   },
-  required: ["type", "daysAgo"],
+  required: ["amount", "type", "daysAgo", "tags"],
 };
 
 const RULES = `You turn one short sentence (English, Nepali or Romanized Nepali) about a personal transaction in Nepal into JSON.
@@ -27,9 +27,10 @@ const RULES = `You turn one short sentence (English, Nepali or Romanized Nepali)
 - accountId: id of the account the money left (Debit, Transfer) or arrived in (Credit). eSewa/Khalti are wallets; "nagad" = cash.
 - toAccountId: Transfer only, the account money arrived in.
 - categoryId: Debit/Credit only, the best matching category id; omit if none fits. A Credit in an expense category is a refund.
-- Lending: lending money to a person is a Transfer from the user's account to the "lent" account; that person paying back is a Transfer from the "lent" account to the user's account. Put the person's first name, lowercase, in tags.
+- Lending: lending money to a person is a Transfer from the user's account to the "lent" account; that person paying back is a Transfer from the "lent" account to the user's account. Put the person's first name, lowercase, in tags. Otherwise tags is [].
 - daysAgo: 0 today, 1 yesterday/hijo, 2 day before yesterday/asti.
-- Use only ids from the lists given. Omit any field you are unsure of.`;
+- Always give amount if the sentence has any number.
+- Use only ids from the lists given. Omit an id field rather than guess.`;
 
 // Parses a quick-entry sentence with Gemini. Returns null when there's no key,
 // the call fails, or the answer is unusable, so the client falls back to the
@@ -75,9 +76,11 @@ export async function parseEntryAI(text: string): Promise<ParsedEntry | null> {
             temperature: 0,
             responseMimeType: "application/json",
             responseSchema: SCHEMA,
+            // One-line parse needs little reasoning; more thinking is slower.
+            thinkingConfig: { thinkingLevel: "minimal" },
           },
         }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5000),
       },
     );
     if (!res.ok) {
