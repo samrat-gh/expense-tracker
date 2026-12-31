@@ -1,18 +1,15 @@
 import {
-  ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   Banknote,
   HandCoins,
   Landmark,
   type LucideIcon,
-  Plus,
   QrCode,
-  SendHorizontal,
   Wallet,
 } from "lucide-react";
 import { getAccounts } from "@/lib/actions/account";
 import { cn } from "@/lib/utils";
+import AccountActions from "./account-actions";
 
 const ACCOUNT_ICONS: Record<string, { Icon: LucideIcon; color: string }> = {
   cash: {
@@ -159,75 +156,7 @@ export default async function List01({ className }: List01Props) {
         </div>
       </div>
 
-      {/* Action buttons */}
-      <div className="border-zinc-100 border-t p-2 dark:border-zinc-800">
-        <div className="grid grid-cols-4 gap-2">
-          <button
-            type="button"
-            className={cn(
-              "flex items-center justify-center gap-2",
-              "rounded-lg px-3 py-2",
-              "font-medium text-xs",
-              "bg-zinc-900 dark:bg-zinc-50",
-              "text-zinc-50 dark:text-zinc-900",
-              "hover:bg-zinc-800 dark:hover:bg-zinc-200",
-              "shadow-sm hover:shadow",
-              "transition-all duration-200",
-            )}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Add</span>
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "flex items-center justify-center gap-2",
-              "rounded-lg px-3 py-2",
-              "font-medium text-xs",
-              "bg-zinc-900 dark:bg-zinc-50",
-              "text-zinc-50 dark:text-zinc-900",
-              "hover:bg-zinc-800 dark:hover:bg-zinc-200",
-              "shadow-sm hover:shadow",
-              "transition-all duration-200",
-            )}
-          >
-            <SendHorizontal className="h-3.5 w-3.5" />
-            <span>Send</span>
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "flex items-center justify-center gap-2",
-              "rounded-lg px-3 py-2",
-              "font-medium text-xs",
-              "bg-zinc-900 dark:bg-zinc-50",
-              "text-zinc-50 dark:text-zinc-900",
-              "hover:bg-zinc-800 dark:hover:bg-zinc-200",
-              "shadow-sm hover:shadow",
-              "transition-all duration-200",
-            )}
-          >
-            <ArrowDownLeft className="h-3.5 w-3.5" />
-            <span>Top-up</span>
-          </button>
-          <button
-            type="button"
-            className={cn(
-              "flex items-center justify-center gap-2",
-              "rounded-lg px-3 py-2",
-              "font-medium text-xs",
-              "bg-zinc-900 dark:bg-zinc-50",
-              "text-zinc-50 dark:text-zinc-900",
-              "hover:bg-zinc-800 dark:hover:bg-zinc-200",
-              "shadow-sm hover:shadow",
-              "transition-all duration-200",
-            )}
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            <span>More</span>
-          </button>
-        </div>
-      </div>
+      <AccountActions />
     </div>
   );
 }

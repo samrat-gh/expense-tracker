@@ -49,6 +49,7 @@ interface AddTransactionModalProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   transaction?: EditableTransaction; // edit mode when set
+  defaultType?: TransactionType; // new transactions only
   onSaved?: () => void;
 }
 
@@ -91,6 +92,7 @@ export default function AddTransactionModal({
   isOpen,
   onOpenChange,
   transaction,
+  defaultType = "Debit",
   onSaved,
 }: AddTransactionModalProps) {
   const router = useRouter();
@@ -138,9 +140,13 @@ export default function AddTransactionModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setFormData(transaction ? formFrom(transaction) : emptyForm());
+    setFormData(
+      transaction
+        ? formFrom(transaction)
+        : { ...emptyForm(), type: defaultType },
+    );
     fetchData();
-  }, [isOpen, transaction, fetchData]);
+  }, [isOpen, transaction, defaultType, fetchData]);
 
   const set = (patch: Partial<ReturnType<typeof emptyForm>>) =>
     setFormData((prev) => ({ ...prev, ...patch }));
