@@ -33,17 +33,19 @@ export default async function MonthSummary() {
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       <div className={card}>
         <p className={label}>Net worth</p>
-        <p className={value}>{formatCurrency(netWorth)}</p>
+        <p className={cn(value, "amount")}>{formatCurrency(netWorth)}</p>
         <p className={detail}>
           {accounts.length} account{accounts.length !== 1 && "s"}
         </p>
       </div>
       <div className={card}>
         <p className={label}>Income · {formatMonth()}</p>
-        <p className={cn(value, "text-emerald-600 dark:text-emerald-400")}>
+        <p
+          className={cn(value, "amount text-emerald-600 dark:text-emerald-400")}
+        >
           {formatCurrency(s?.totalCredit ?? 0)}
         </p>
-        <p className={detail}>
+        <p className={cn(detail, s?.incomeSources.length && "amount")}>
           {s?.incomeSources.length
             ? s.incomeSources
                 .map((c) => `${c.name} ${formatCurrency(c.amount)}`)
@@ -53,10 +55,10 @@ export default async function MonthSummary() {
       </div>
       <div className={card}>
         <p className={label}>Expense · {formatMonth()}</p>
-        <p className={cn(value, "text-red-600 dark:text-red-400")}>
+        <p className={cn(value, "amount text-red-600 dark:text-red-400")}>
           {formatCurrency(s?.totalDebit ?? 0)}
         </p>
-        <p className={detail}>
+        <p className={cn(detail, (s?.oneOffDebit ?? 0) > 0 && "amount")}>
           {(s?.oneOffDebit ?? 0) > 0
             ? `incl. ${formatCurrency(s?.oneOffDebit ?? 0)} one-time`
             : "Transfers excluded"}
@@ -72,7 +74,7 @@ export default async function MonthSummary() {
         >
           {s?.savingsRate == null ? "—" : `${s.savingsRate}%`}
         </p>
-        <p className={detail}>
+        <p className={cn(detail, "amount")}>
           {s ? `${formatCurrency(s.net)} kept this month` : ""}
         </p>
       </div>

@@ -388,7 +388,10 @@ export default function TransactionsPage() {
                       </td>
                       <td className="px-6 py-3 text-right">
                         <span
-                          className={cn("font-semibold text-sm", style.amount)}
+                          className={cn(
+                            "amount font-semibold text-sm",
+                            style.amount,
+                          )}
                         >
                           {style.sign}
                           {formatCurrency(transaction.amount)}
@@ -419,7 +422,7 @@ export default function TransactionsPage() {
             </table>
           </div>
           <div className="flex items-center justify-between px-6 py-3 text-gray-600 text-sm dark:text-gray-400">
-            <span>
+            <span className={cn(hasFilters && "amount")}>
               Showing {transactions.length} of {total}
               {hasFilters &&
                 ` · In ${formatCurrency(totals.in)} · Out ${formatCurrency(totals.out)} · Net ${formatCurrency(totals.in - totals.out)}`}

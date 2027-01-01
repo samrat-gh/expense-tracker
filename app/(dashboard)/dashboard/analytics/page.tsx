@@ -42,7 +42,7 @@ export default async function AnalyticsPage() {
               <p className="text-gray-600 text-xs dark:text-gray-400">
                 Total Income
               </p>
-              <h2 className="mt-1 font-bold text-2xl text-emerald-600 dark:text-emerald-400">
+              <h2 className="amount mt-1 font-bold text-2xl text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(summary?.totalCredit ?? 0)}
               </h2>
             </div>
@@ -62,11 +62,11 @@ export default async function AnalyticsPage() {
               <p className="text-gray-600 text-xs dark:text-gray-400">
                 Total Expenses
               </p>
-              <h2 className="mt-1 font-bold text-2xl text-red-600 dark:text-red-400">
+              <h2 className="amount mt-1 font-bold text-2xl text-red-600 dark:text-red-400">
                 {formatCurrency(summary?.totalDebit ?? 0)}
               </h2>
               {(summary?.oneOffDebit ?? 0) > 0 && (
-                <p className="mt-1 text-gray-500 text-xs dark:text-gray-400">
+                <p className="amount mt-1 text-gray-500 text-xs dark:text-gray-400">
                   incl. {formatCurrency(summary?.oneOffDebit ?? 0)} one-time
                 </p>
               )}
@@ -89,7 +89,7 @@ export default async function AnalyticsPage() {
               </p>
               <h2
                 className={cn(
-                  "mt-1 font-bold text-2xl",
+                  "amount mt-1 font-bold text-2xl",
                   (summary?.net ?? 0) >= 0
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-red-600 dark:text-red-400",
@@ -171,7 +171,7 @@ function Breakdown({
                     <span className="text-gray-500 text-xs dark:text-gray-400">
                       {cat.count} txn{cat.count !== 1 ? "s" : ""}
                     </span>
-                    <span className="font-semibold text-gray-900 text-sm dark:text-white">
+                    <span className="amount font-semibold text-gray-900 text-sm dark:text-white">
                       {formatCurrency(cat.amount)}
                     </span>
                     <span className="w-10 text-right text-gray-500 text-xs dark:text-gray-400">

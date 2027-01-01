@@ -85,7 +85,7 @@ export default async function List01({ className }: List01Props) {
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           Total Balance
         </p>
-        <h1 className="font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
+        <h1 className="amount font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
           {formatCurrency(totalBalance)}
         </h1>
       </div>
@@ -130,7 +130,7 @@ export default async function List01({ className }: List01Props) {
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="amount text-right">
                   <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
                     {formatCurrency(account.balance)}
                   </span>

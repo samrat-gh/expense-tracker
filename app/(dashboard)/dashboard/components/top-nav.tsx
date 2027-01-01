@@ -3,6 +3,8 @@
 import {
   Bell,
   ChevronRight,
+  Eye,
+  EyeOff,
   HelpCircle,
   LogOut,
   RotateCcw,
@@ -46,6 +48,13 @@ export default function TopNav() {
   const [resetOpen, setResetOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [resetting, setResetting] = useState(false);
+  // Hidden on every page load; the class lives on <html> so it survives
+  // client navigation and reaches server-rendered amounts too.
+  const [showAmounts, setShowAmounts] = useState(false);
+  const toggleAmounts = () => {
+    document.documentElement.classList.toggle("show-amounts", !showAmounts);
+    setShowAmounts(!showAmounts);
+  };
 
   const reset = async () => {
     setResetting(true);
@@ -90,6 +99,20 @@ export default function TopNav() {
           className="rounded-full p-1.5 transition-colors hover:bg-gray-100 sm:p-2 dark:hover:bg-[#1F1F23]"
         >
           <Bell className="h-4 w-4 text-gray-600 sm:h-5 sm:w-5 dark:text-gray-300" />
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleAmounts}
+          aria-label={showAmounts ? "Hide amounts" : "Show amounts"}
+          aria-pressed={showAmounts}
+          className="rounded-full p-1.5 transition-colors hover:bg-gray-100 sm:p-2 dark:hover:bg-[#1F1F23]"
+        >
+          {showAmounts ? (
+            <EyeOff className="h-4 w-4 text-gray-600 sm:h-5 sm:w-5 dark:text-gray-300" />
+          ) : (
+            <Eye className="h-4 w-4 text-gray-600 sm:h-5 sm:w-5 dark:text-gray-300" />
+          )}
         </button>
 
         <ThemeToggle />

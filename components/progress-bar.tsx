@@ -44,7 +44,7 @@ export function GoalProgress({
   return (
     <div className="mt-3 space-y-1">
       <ProgressBar value={balance} max={target} />
-      <p className="text-gray-500 text-xs dark:text-gray-400">
+      <p className="amount text-gray-500 text-xs dark:text-gray-400">
         {left > 0
           ? `${Math.max(0, Math.floor((balance / target) * 100))}% of ${format(target)} · ${format(left)} to go`
           : `Goal of ${format(target)} reached`}

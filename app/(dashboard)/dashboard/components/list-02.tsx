@@ -111,7 +111,7 @@ export default async function List02({ className }: List02Props) {
                     <div className="flex items-center gap-1.5 pl-3">
                       <span
                         className={cn(
-                          "font-medium text-xs",
+                          "amount font-medium text-xs",
                           transaction.type === "Credit" &&
                             "text-emerald-600 dark:text-emerald-400",
                           transaction.type === "Debit" &&

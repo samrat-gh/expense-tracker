@@ -142,7 +142,7 @@ export default function RecurringPage() {
                       <button
                         type="button"
                         onClick={() => editAmount(rule)}
-                        className="font-semibold text-gray-900 hover:underline dark:text-white"
+                        className="amount font-semibold text-gray-900 hover:underline dark:text-white"
                         title="Change amount"
                       >
                         {formatCurrency(rule.amount)}

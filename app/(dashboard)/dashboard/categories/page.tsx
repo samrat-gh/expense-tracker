@@ -248,7 +248,7 @@ export default function CategoriesPage() {
                     <td className="min-w-48 px-6 py-3">
                       <span
                         className={cn(
-                          "text-gray-900 text-sm dark:text-white",
+                          "amount text-gray-900 text-sm dark:text-white",
                           category.budget != null &&
                             category.monthSpent > category.budget &&
                             "font-semibold text-red-600 dark:text-red-400",
@@ -273,7 +273,7 @@ export default function CategoriesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-3">
-                      <span className="font-semibold text-gray-900 dark:text-white">
+                      <span className="amount font-semibold text-gray-900 dark:text-white">
                         {formatCurrency(category.totalAmount)}
                       </span>
                     </td>

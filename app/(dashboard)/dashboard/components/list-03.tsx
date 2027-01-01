@@ -29,7 +29,7 @@ export default async function List03({ className }: List03Props) {
   return (
     <div className={cn("w-full space-y-4", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="amount text-sm text-zinc-600 dark:text-zinc-400">
           {formatMonth()}:{" "}
           <span className="font-semibold text-zinc-900 dark:text-zinc-100">
             {formatCurrency(spent)}
@@ -58,7 +58,7 @@ export default async function List03({ className }: List03Props) {
                   </span>
                   <span
                     className={cn(
-                      "text-zinc-600 dark:text-zinc-400",
+                      "amount text-zinc-600 dark:text-zinc-400",
                       over && "font-semibold text-red-600 dark:text-red-400",
                     )}
                   >

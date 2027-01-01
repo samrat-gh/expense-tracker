@@ -207,7 +207,7 @@ export default function AccountsPage() {
                 <p className="text-gray-600 text-xs dark:text-gray-400">
                   Balance
                 </p>
-                <h4 className="font-bold text-2xl text-gray-900 dark:text-white">
+                <h4 className="amount font-bold text-2xl text-gray-900 dark:text-white">
                   {formatCurrency(account.balance)}
                 </h4>
                 {account.target != null && (
@@ -224,7 +224,7 @@ export default function AccountsPage() {
                         <span className="text-gray-600 capitalize dark:text-gray-400">
                           {o.name}
                         </span>
-                        <span className="font-medium text-gray-900 dark:text-white">
+                        <span className="amount font-medium text-gray-900 dark:text-white">
                           {formatCurrency(o.amount)}
                         </span>
                       </li>
