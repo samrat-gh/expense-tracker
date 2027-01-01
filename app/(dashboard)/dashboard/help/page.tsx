@@ -23,7 +23,7 @@ const faqs = [
   },
   {
     q: "How is my account balance calculated?",
-    a: "Live from your transactions: Credits and incoming Transfers add, Debits and outgoing Transfers subtract. There is no stored balance.",
+    a: "Live from your transactions: Credits and incoming Transfers add, Debits and outgoing Transfers subtract. There is no stored balance. To set a starting balance or fix a mismatch, edit the account and type its real balance: the difference is posted as a balance adjustment, which never counts as income or expense.",
   },
   {
     q: "What account types are there?",

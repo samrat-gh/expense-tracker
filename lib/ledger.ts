@@ -73,6 +73,7 @@ export const isRefund = (t: {
 // Transfers move money between own accounts, so they are neither income nor
 // expense. Refunds reduce expense (and their category) instead of counting as
 // income. One-off spends count as expense but are also reported separately.
+// Balance adjustments (Credit/Debit with no category) only move balances.
 export function summarize(rows: SummaryRow[]) {
   let income = 0;
   let expense = 0;
@@ -81,6 +82,7 @@ export function summarize(rows: SummaryRow[]) {
   const sources = new Map<string, Bucket>();
 
   for (const t of rows) {
+    if (t.categoryId == null) continue;
     if (t.type === "Debit") {
       expense += t.amount;
       if (t.isOneOff) oneOffExpense += t.amount;

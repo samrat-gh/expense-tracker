@@ -1,7 +1,7 @@
 "use server";
 
 import { getSession } from "@/lib/auth-server";
-import { fromPaisa, toOptionalPaisa } from "@/lib/currency";
+import { fromPaisa, toOptionalPaisa, toPaisa } from "@/lib/currency";
 import { accountBalance, owedBy } from "@/lib/ledger";
 import { prisma } from "@/lib/prisma";
 import { postDueRecurring } from "@/lib/recurring";
@@ -65,10 +65,43 @@ export async function getAccounts() {
   }
 }
 
+// Posts the gap between the computed and the real balance as a Credit/Debit
+// with no category, which summaries skip: starting balances, or fixing drift.
+async function adjustBalance(
+  userId: string,
+  accountId: string,
+  rupees: number,
+) {
+  const [own, transfersIn] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { accountId },
+      select: { amount: true, type: true },
+    }),
+    prisma.transaction.findMany({
+      where: { toAccountId: accountId, type: "Transfer" },
+      select: { amount: true, type: true },
+    }),
+  ]);
+  const diff = toPaisa(rupees) - accountBalance(own, transfersIn);
+  if (diff === 0) return;
+  await prisma.transaction.create({
+    data: {
+      userId,
+      accountId,
+      amount: Math.abs(diff),
+      type: diff > 0 ? "Credit" : "Debit",
+      remarks: "Balance adjustment",
+    },
+  });
+}
+
+const validBalance = (b?: number | null) => b == null || Number.isFinite(b);
+
 export async function createAccount(
   name: string,
   type: string,
   target?: number | null,
+  balance?: number | null, // rupees; starting balance
 ) {
   try {
     const session = await getSession();
@@ -91,6 +124,9 @@ export async function createAccount(
     if (targetPaisa === undefined) {
       return { success: false, message: "Invalid goal amount" };
     }
+    if (!validBalance(balance)) {
+      return { success: false, message: "Invalid balance" };
+    }
 
     const account = await prisma.userAccount.create({
       data: {
@@ -100,6 +136,9 @@ export async function createAccount(
         target: targetPaisa,
       },
     });
+    if (balance != null) {
+      await adjustBalance(session.user.id, account.id, balance);
+    }
 
     return {
       success: true,
@@ -120,6 +159,7 @@ export async function updateAccount(
   name: string,
   type: string,
   target?: number | null,
+  balance?: number | null, // rupees; posts an adjustment if it differs
 ) {
   try {
     const session = await getSession();
@@ -134,6 +174,9 @@ export async function updateAccount(
     const targetPaisa = toOptionalPaisa(target);
     if (targetPaisa === undefined) {
       return { success: false, message: "Invalid goal amount" };
+    }
+    if (!validBalance(balance)) {
+      return { success: false, message: "Invalid balance" };
     }
 
     const account = await prisma.userAccount.findFirst({
@@ -154,6 +197,9 @@ export async function updateAccount(
       where: { id: accountId },
       data: { name, type, target: targetPaisa },
     });
+    if (balance != null) {
+      await adjustBalance(session.user.id, accountId, balance);
+    }
 
     return {
       success: true,

@@ -31,7 +31,7 @@ interface Account {
   owed: { name: string; amount: number }[];
 }
 
-const emptyForm = { name: "", type: "cash", target: "" };
+const emptyForm = { name: "", type: "cash", target: "", balance: "" };
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -60,11 +60,19 @@ export default function AccountsPage() {
     }
 
     const target = formData.target ? Number.parseFloat(formData.target) : null;
+    const balance =
+      formData.balance === "" ? null : Number.parseFloat(formData.balance);
 
     try {
       const result = editingId
-        ? await updateAccount(editingId, formData.name, formData.type, target)
-        : await createAccount(formData.name, formData.type, target);
+        ? await updateAccount(
+            editingId,
+            formData.name,
+            formData.type,
+            target,
+            balance,
+          )
+        : await createAccount(formData.name, formData.type, target, balance);
       if (!result.success) {
         toast.error(result.message || "Failed to save account");
         return;
@@ -85,6 +93,7 @@ export default function AccountsPage() {
       name: account.name,
       type: account.type,
       target: account.target == null ? "" : String(account.target),
+      balance: String(account.balance),
     });
     setEditingId(account.id);
     setIsCreateModalOpen(true);
@@ -294,6 +303,33 @@ export default function AccountsPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block font-medium text-gray-700 text-sm dark:text-gray-300">
+                  Current Balance
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  value={formData.balance}
+                  onChange={(e) =>
+                    setFormData({ ...formData, balance: e.target.value })
+                  }
+                  placeholder="What's in it right now"
+                  className={cn(
+                    "w-full rounded-lg border border-gray-300 dark:border-gray-700",
+                    "bg-white dark:bg-gray-900",
+                    "px-3 py-2",
+                    "text-gray-900 dark:text-white",
+                    "placeholder-gray-500 dark:placeholder-gray-400",
+                    "focus:outline-none focus:ring-2 focus:ring-blue-500",
+                  )}
+                />
+                <p className="mt-1 text-gray-500 text-xs dark:text-gray-400">
+                  Changes post a balance adjustment, not income or expense.
+                </p>
               </div>
 
               <div>

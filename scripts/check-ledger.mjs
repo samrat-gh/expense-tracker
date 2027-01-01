@@ -60,6 +60,25 @@ assert.deepEqual(
   ["Salary", "Gig"],
 );
 assert.equal(summarize([]).savingsRate, null);
+// Balance adjustments (no category) move balances but aren't income/expense.
+const adj = summarize([
+  {
+    type: "Credit",
+    amount: 500,
+    isOneOff: false,
+    categoryId: null,
+    category: null,
+  },
+  {
+    type: "Debit",
+    amount: 200,
+    isOneOff: false,
+    categoryId: null,
+    category: null,
+  },
+]);
+assert.equal(adj.income, 0);
+assert.equal(adj.expense, 0);
 
 // 23:00 UTC Dec 31 is already Jan 1 05:45 in Nepal.
 const nyEve = new Date("2026-12-31T23:00:00Z");

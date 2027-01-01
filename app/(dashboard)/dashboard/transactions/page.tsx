@@ -341,7 +341,8 @@ export default function TransactionsPage() {
                         <span className="font-medium text-gray-900 text-sm dark:text-white">
                           {isTransfer
                             ? "—"
-                            : transaction.category?.name || "Uncategorized"}
+                            : transaction.category?.name ||
+                              "Balance adjustment"}
                         </span>
                         {transaction.isOneOff && (
                           <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-700 text-xs dark:bg-amber-900/30 dark:text-amber-300">

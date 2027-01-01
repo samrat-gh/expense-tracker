@@ -101,7 +101,7 @@ export default async function List02({ className }: List02Props) {
                       <h3 className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
                         {transaction.type === "Transfer"
                           ? `${transaction.account?.name} → ${transaction.toAccount?.name}`
-                          : transaction.category?.name || "Uncategorized"}
+                          : transaction.category?.name || "Balance adjustment"}
                       </h3>
                       <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
                         {transaction.remarks || transaction.account?.name}
