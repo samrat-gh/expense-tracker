@@ -1,18 +1,15 @@
 import { headers } from "next/headers";
+import { cache } from "react";
 import { auth } from "@/lib/auth";
 
-export async function getSession() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  return session;
-}
+// Deduped per request: one dashboard render reads the session in every card.
+export const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+);
 
 export async function requireAuth() {
   const session = await getSession();
 
-  console.log(session);
   if (!session) {
     throw new Error("Unauthorized");
   }

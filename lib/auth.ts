@@ -11,6 +11,9 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "mongodb",
   }),
+  // Validate sessions from a signed cookie instead of the DB on every
+  // request. ponytail: a revoked session stays valid for up to 5 minutes.
+  session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
   emailAndPassword: {
     enabled: true,
   },

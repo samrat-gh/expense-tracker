@@ -1,5 +1,7 @@
 // Server-only. Deliberately NOT "use server": it takes a userId, so exposing
 // it as an action would let a client post another user's rules.
+
+import { cache } from "react";
 import {
   type Frequency,
   fromDateInput,
@@ -24,7 +26,7 @@ export const nextDateAfter = (
 // Posts every due occurrence of the user's active rules, oldest first, each
 // dated on its scheduled day. Safe under concurrent calls: each occurrence is
 // claimed by moving nextDate forward only if it still holds the old value.
-export async function postDueRecurring(userId: string) {
+async function postDue(userId: string) {
   const now = new Date();
   const rules = await prisma.recurringTransaction.findMany({
     where: { userId, active: true, nextDate: { lte: now } },
@@ -70,3 +72,6 @@ export async function postDueRecurring(userId: string) {
     }
   }
 }
+
+// Deduped per request: a dashboard render calls it from several components.
+export const postDueRecurring = cache(postDue);
