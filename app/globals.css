@@ -158,8 +158,10 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Amounts stay blurred until the eye button in the top nav reveals them. */
-html:not(.show-amounts) .amount {
-  filter: blur(6px);
-  user-select: none;
+/* Amounts show as **** until the eye button in the top nav reveals them. */
+html:not(.show-amounts) .amount > span {
+  display: none;
+}
+html:not(.show-amounts) .amount::after {
+  content: "****";
 }

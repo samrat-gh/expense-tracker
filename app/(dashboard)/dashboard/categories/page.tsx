@@ -3,6 +3,7 @@
 import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Masked } from "@/components/masked";
 import { ProgressBar } from "@/components/progress-bar";
 import {
   createCategory,
@@ -248,15 +249,19 @@ export default function CategoriesPage() {
                     <td className="min-w-48 px-6 py-3">
                       <span
                         className={cn(
-                          "amount text-gray-900 text-sm dark:text-white",
+                          "text-gray-900 text-sm dark:text-white",
                           category.budget != null &&
                             category.monthSpent > category.budget &&
                             "font-semibold text-red-600 dark:text-red-400",
                         )}
                       >
-                        {formatCurrency(category.monthSpent)}
-                        {category.budget != null &&
-                          ` / ${formatCurrency(category.budget)}`}
+                        <Masked>{formatCurrency(category.monthSpent)}</Masked>
+                        {category.budget != null && (
+                          <>
+                            {" "}
+                            / <Masked>{formatCurrency(category.budget)}</Masked>
+                          </>
+                        )}
                       </span>
                       {category.budget != null && (
                         <ProgressBar
@@ -273,8 +278,8 @@ export default function CategoriesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-3">
-                      <span className="amount font-semibold text-gray-900 dark:text-white">
-                        {formatCurrency(category.totalAmount)}
+                      <span className="font-semibold text-gray-900 dark:text-white">
+                        <Masked>{formatCurrency(category.totalAmount)}</Masked>
                       </span>
                     </td>
                     <td className="px-6 py-3 text-right">

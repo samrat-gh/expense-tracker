@@ -9,6 +9,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { Masked } from "@/components/masked";
 import { getTransactions } from "@/lib/actions/transaction";
 import { cn } from "@/lib/utils";
 
@@ -111,7 +112,7 @@ export default async function List02({ className }: List02Props) {
                     <div className="flex items-center gap-1.5 pl-3">
                       <span
                         className={cn(
-                          "amount font-medium text-xs",
+                          "font-medium text-xs",
                           transaction.type === "Credit" &&
                             "text-emerald-600 dark:text-emerald-400",
                           transaction.type === "Debit" &&
@@ -122,7 +123,7 @@ export default async function List02({ className }: List02Props) {
                       >
                         {transaction.type === "Credit" && "+"}
                         {transaction.type === "Debit" && "-"}
-                        {formatCurrency(transaction.amount)}
+                        <Masked>{formatCurrency(transaction.amount)}</Masked>
                       </span>
                       {transaction.type === "Credit" && (
                         <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />

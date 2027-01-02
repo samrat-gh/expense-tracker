@@ -4,6 +4,7 @@ import { Loader, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import AddTransactionModal from "@/components/add-transaction-modal";
+import { Masked } from "@/components/masked";
 import {
   deleteRecurring,
   getRecurring,
@@ -142,10 +143,10 @@ export default function RecurringPage() {
                       <button
                         type="button"
                         onClick={() => editAmount(rule)}
-                        className="amount font-semibold text-gray-900 hover:underline dark:text-white"
+                        className="font-semibold text-gray-900 hover:underline dark:text-white"
                         title="Change amount"
                       >
-                        {formatCurrency(rule.amount)}
+                        <Masked>{formatCurrency(rule.amount)}</Masked>
                       </button>
                     </td>
                     <td className="whitespace-nowrap px-6 py-3 text-right">

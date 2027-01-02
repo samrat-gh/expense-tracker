@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { Masked } from "@/components/masked";
 import { ProgressBar } from "@/components/progress-bar";
 import { getCategories } from "@/lib/actions/category";
 import { formatMonth } from "@/lib/date";
@@ -29,12 +30,17 @@ export default async function List03({ className }: List03Props) {
   return (
     <div className={cn("w-full space-y-4", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="amount text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {formatMonth()}:{" "}
           <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-            {formatCurrency(spent)}
+            <Masked>{formatCurrency(spent)}</Masked>
           </span>
-          {budgeted > 0 && ` of ${formatCurrency(budgeted)} budgeted`}
+          {budgeted > 0 && (
+            <>
+              {" "}
+              of <Masked>{formatCurrency(budgeted)}</Masked> budgeted
+            </>
+          )}
         </p>
         {budgeted > 0 && (
           <ProgressBar
@@ -58,12 +64,17 @@ export default async function List03({ className }: List03Props) {
                   </span>
                   <span
                     className={cn(
-                      "amount text-zinc-600 dark:text-zinc-400",
+                      "text-zinc-600 dark:text-zinc-400",
                       over && "font-semibold text-red-600 dark:text-red-400",
                     )}
                   >
-                    {formatCurrency(c.monthSpent)}
-                    {c.budget != null && ` / ${formatCurrency(c.budget)}`}
+                    <Masked>{formatCurrency(c.monthSpent)}</Masked>
+                    {c.budget != null && (
+                      <>
+                        {" "}
+                        / <Masked>{formatCurrency(c.budget)}</Masked>
+                      </>
+                    )}
                   </span>
                 </div>
                 <ProgressBar

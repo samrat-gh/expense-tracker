@@ -7,6 +7,7 @@ import {
   QrCode,
   Wallet,
 } from "lucide-react";
+import { Masked } from "@/components/masked";
 import { getAccounts } from "@/lib/actions/account";
 import { cn } from "@/lib/utils";
 import AccountActions from "./account-actions";
@@ -85,8 +86,8 @@ export default async function List01({ className }: List01Props) {
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           Total Balance
         </p>
-        <h1 className="amount font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
-          {formatCurrency(totalBalance)}
+        <h1 className="font-semibold text-2xl text-zinc-900 dark:text-zinc-50">
+          <Masked>{formatCurrency(totalBalance)}</Masked>
         </h1>
       </div>
 
@@ -130,9 +131,9 @@ export default async function List01({ className }: List01Props) {
                   </div>
                 </div>
 
-                <div className="amount text-right">
+                <div className="text-right">
                   <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100">
-                    {formatCurrency(account.balance)}
+                    <Masked>{formatCurrency(account.balance)}</Masked>
                   </span>
                   {account.target != null && (
                     <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
@@ -140,7 +141,7 @@ export default async function List01({ className }: List01Props) {
                         0,
                         Math.floor((account.balance / account.target) * 100),
                       )}
-                      % of {formatCurrency(account.target)}
+                      % of <Masked>{formatCurrency(account.target)}</Masked>
                     </p>
                   )}
                 </div>

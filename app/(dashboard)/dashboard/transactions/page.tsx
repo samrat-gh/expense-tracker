@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import AddTransactionModal, {
   type EditableTransaction,
 } from "@/components/add-transaction-modal";
+import { Masked } from "@/components/masked";
 import { getAccounts } from "@/lib/actions/account";
 import { getCategories } from "@/lib/actions/category";
 import {
@@ -388,13 +389,10 @@ export default function TransactionsPage() {
                       </td>
                       <td className="px-6 py-3 text-right">
                         <span
-                          className={cn(
-                            "amount font-semibold text-sm",
-                            style.amount,
-                          )}
+                          className={cn("font-semibold text-sm", style.amount)}
                         >
                           {style.sign}
-                          {formatCurrency(transaction.amount)}
+                          <Masked>{formatCurrency(transaction.amount)}</Masked>
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-6 py-3 text-right">
@@ -422,10 +420,16 @@ export default function TransactionsPage() {
             </table>
           </div>
           <div className="flex items-center justify-between px-6 py-3 text-gray-600 text-sm dark:text-gray-400">
-            <span className={cn(hasFilters && "amount")}>
+            <span>
               Showing {transactions.length} of {total}
-              {hasFilters &&
-                ` · In ${formatCurrency(totals.in)} · Out ${formatCurrency(totals.out)} · Net ${formatCurrency(totals.in - totals.out)}`}
+              {hasFilters && (
+                <>
+                  {" "}
+                  · In <Masked>{formatCurrency(totals.in)}</Masked> · Out{" "}
+                  <Masked>{formatCurrency(totals.out)}</Masked> · Net{" "}
+                  <Masked>{formatCurrency(totals.in - totals.out)}</Masked>
+                </>
+              )}
             </span>
             {transactions.length < total && (
               <button

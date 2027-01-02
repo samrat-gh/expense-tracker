@@ -4,6 +4,7 @@ import { Edit2, Loader, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Masked } from "@/components/masked";
 import { GoalProgress } from "@/components/progress-bar";
 import {
   createAccount,
@@ -207,8 +208,8 @@ export default function AccountsPage() {
                 <p className="text-gray-600 text-xs dark:text-gray-400">
                   Balance
                 </p>
-                <h4 className="amount font-bold text-2xl text-gray-900 dark:text-white">
-                  {formatCurrency(account.balance)}
+                <h4 className="font-bold text-2xl text-gray-900 dark:text-white">
+                  <Masked>{formatCurrency(account.balance)}</Masked>
                 </h4>
                 {account.target != null && (
                   <GoalProgress
@@ -224,8 +225,8 @@ export default function AccountsPage() {
                         <span className="text-gray-600 capitalize dark:text-gray-400">
                           {o.name}
                         </span>
-                        <span className="amount font-medium text-gray-900 dark:text-white">
-                          {formatCurrency(o.amount)}
+                        <span className="font-medium text-gray-900 dark:text-white">
+                          <Masked>{formatCurrency(o.amount)}</Masked>
                         </span>
                       </li>
                     ))}
