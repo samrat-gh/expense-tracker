@@ -13,6 +13,15 @@ interface CustomSignInFormProps {
 export default function CustomSignInForm({ onSuccess }: CustomSignInFormProps) {
   const [isLoading, setIsLoading] = React.useState(false);
 
+  // Going back from Google restores this page from the back/forward cache
+  // with the loading state frozen on; reset it when that happens.
+  React.useEffect(() => {
+    const reset = (e: PageTransitionEvent) =>
+      e.persisted && setIsLoading(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   const handleSocialSignIn = async (provider: "google") => {
     setIsLoading(true);
     const { error } = await signIn.social({
