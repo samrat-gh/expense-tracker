@@ -4,6 +4,9 @@ import { nextCookies } from "better-auth/next-js";
 import { prisma } from "./prisma";
 
 export const auth = betterAuth({
+  // OAuth redirect URIs are built from this. Unset (local dev) falls back to
+  // BETTER_AUTH_URL, then the request's origin.
+  baseURL: process.env.HOST_URL || undefined,
   plugins: [nextCookies()],
   database: prismaAdapter(prisma, {
     provider: "mongodb",
